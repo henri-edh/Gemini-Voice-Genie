@@ -46,21 +46,27 @@ struct ContentView: View {
             Spacer()
             
             // Control buttons
-            HStack(spacing: 25) {
+            Group {
                 if viewModel.isConnected {
-                    microphoneButton
-                    screenShareButton
-                    endCallButton
-                    Spacer()
-                } else {
-                    Group {
+                    HStack(spacing: 17) {
                         Spacer()
-                        voiceCallButton
-                        videoCallButton
-                        settingsButton
+                        microphoneButton
+                        screenShareButton
+                        Spacer(minLength: 50)
+                        endCallButton
                         Spacer()
                     }
-                    .padding(.bottom, 20)
+                } else {
+                    HStack(spacing: 25) {
+                        Group {
+                            Spacer()
+                            voiceCallButton
+                            videoCallButton
+                            settingsButton
+                            Spacer()
+                        }
+                        .padding(.bottom, 20)
+                    }
                 }
             }
             .padding(.horizontal, 40)
