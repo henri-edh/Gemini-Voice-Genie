@@ -18,6 +18,7 @@ struct GeminiSessionConfig: Encodable {
     let realtimeInputConfig: RealtimeInputConfig?
     let outputAudioTranscription: AudioTranscriptionConfig?
     let inputAudioTranscription: AudioTranscriptionConfig?
+    let tools: [Tool]?
     
     struct GenerationConfig: Encodable {
         let responseModalities: [String]
@@ -46,6 +47,7 @@ struct GeminiSessionConfig: Encodable {
     
     struct RealtimeInputConfig: Encodable {
         let automaticActivityDetection: AutomaticActivityDetection?
+        let mediaResolution: String?
         
         struct AutomaticActivityDetection: Encodable {
             let disabled: Bool?
@@ -54,6 +56,12 @@ struct GeminiSessionConfig: Encodable {
     
     struct AudioTranscriptionConfig: Encodable {
         // Empty config to enable transcription
+    }
+    
+    struct Tool: Encodable {
+        let googleSearch: GoogleSearch?
+        
+        struct GoogleSearch: Encodable {}
     }
 }
 
@@ -68,11 +76,17 @@ struct RealtimeInputMessage: Encodable {
     
     struct RealtimeInput: Encodable {
         let audio: AudioBlob?
+        let mediaChunks: [MediaChunk]?
         let audioStreamEnd: Bool?
         
         struct AudioBlob: Encodable {
             let data: String // Base64 encoded PCM audio
             let mimeType: String
+        }
+        
+        struct MediaChunk: Encodable {
+            let mimeType: String
+            let data: String
         }
     }
 }
@@ -175,6 +189,7 @@ final class GeminiLiveService: NSObject, ObservableObject {
     @Published private(set) var isModelSpeaking = false
     @Published private(set) var lastTranscription: String = ""
     @Published private(set) var lastInputTranscription: String = ""
+    @Published private(set) var totalTokenCount: Int = 0
     
     // Accumulate transcription for current turn
     private var currentTurnTranscription: String = ""
@@ -226,12 +241,13 @@ final class GeminiLiveService: NSObject, ObservableObject {
     }
     
     /// Connect to the Gemini Live API
-    func connect(systemPrompt: String? = nil, voiceName: String = "Kore") async throws {
+    func connect(systemPrompt: String? = nil, voiceName: String = "Kore", mediaResolution: String? = nil, enableWebSearch: Bool = false) async throws {
         guard !apiKey.isEmpty else {
             throw GeminiError.missingAPIKey
         }
         
         connectionState = .connecting
+        totalTokenCount = 0
         
         // Build WebSocket URL
         let urlString = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.\(apiVersion).GenerativeService.BidiGenerateContent?key=\(apiKey)"
@@ -264,6 +280,11 @@ final class GeminiLiveService: NSObject, ObservableObject {
         
         print("WebSocket connection established, sending setup...")
         
+        var tools: [GeminiSessionConfig.Tool]? = nil
+        if enableWebSearch {
+            tools = [GeminiSessionConfig.Tool(googleSearch: GeminiSessionConfig.Tool.GoogleSearch())]
+        }
+        
         // Send setup message
         let config = GeminiSessionConfig(
             model: "models/\(model)",
@@ -282,9 +303,13 @@ final class GeminiLiveService: NSObject, ObservableObject {
                     parts: [GeminiSessionConfig.SystemInstruction.Part(text: prompt)]
                 )
             },
-            realtimeInputConfig: nil, // Let the server use defaults for VAD
+            realtimeInputConfig: GeminiSessionConfig.RealtimeInputConfig(
+                automaticActivityDetection: nil, // Use defaults
+                mediaResolution: mediaResolution == "MEDIA_RESOLUTION_UNSPECIFIED" ? nil : mediaResolution
+            ),
             outputAudioTranscription: GeminiSessionConfig.AudioTranscriptionConfig(),
-            inputAudioTranscription: GeminiSessionConfig.AudioTranscriptionConfig()
+            inputAudioTranscription: GeminiSessionConfig.AudioTranscriptionConfig(),
+            tools: tools
         )
         
         print("Sending setup for model: models/\(model)")
@@ -298,6 +323,15 @@ final class GeminiLiveService: NSObject, ObservableObject {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             self.setupContinuation = continuation
             
+            // Set a timeout for the connection
+            Task {
+                try? await Task.sleep(nanoseconds: 10_000_000_000) // 10 second timeout
+                if let cont = self.setupContinuation {
+                    self.setupContinuation = nil
+                    cont.resume(throwing: GeminiError.connectionFailed)
+                }
+            }
+            
             Task {
                 do {
                     try await self.sendJSON(setupMessage)
@@ -306,15 +340,6 @@ final class GeminiLiveService: NSObject, ObservableObject {
                         self.setupContinuation = nil
                         cont.resume(throwing: error)
                     }
-                }
-            }
-            
-            // Set a timeout for setup
-            Task {
-                try? await Task.sleep(nanoseconds: 10_000_000_000) // 10 second timeout
-                if let cont = self.setupContinuation {
-                    self.setupContinuation = nil
-                    cont.resume(throwing: GeminiError.connectionFailed)
                 }
             }
         }
@@ -352,6 +377,7 @@ final class GeminiLiveService: NSObject, ObservableObject {
                     data: base64Audio,
                     mimeType: "audio/pcm;rate=16000"
                 ),
+                mediaChunks: nil,
                 audioStreamEnd: nil
             )
         )
@@ -364,6 +390,30 @@ final class GeminiLiveService: NSObject, ObservableObject {
         }
     }
     
+    /// Send video frame data to the API
+    /// - Parameter imageData: JPEG encoded image data
+    func sendVideoFrame(_ imageData: Data) async throws {
+        guard connectionState == .connected else { return }
+        guard imageData.count > 0 else { return }
+        
+        let base64Image = imageData.base64EncodedString()
+        
+        let message = RealtimeInputMessage(
+            realtimeInput: RealtimeInputMessage.RealtimeInput(
+                audio: nil,
+                mediaChunks: [
+                    RealtimeInputMessage.RealtimeInput.MediaChunk(
+                        mimeType: "image/jpeg",
+                        data: base64Image
+                    )
+                ],
+                audioStreamEnd: nil
+            )
+        )
+        
+        try await sendJSON(message)
+    }
+    
     /// Signal that the audio stream has ended (e.g., microphone turned off)
     func sendAudioStreamEnd() async throws {
         guard connectionState == .connected else { return }
@@ -371,6 +421,7 @@ final class GeminiLiveService: NSObject, ObservableObject {
         let message = RealtimeInputMessage(
             realtimeInput: RealtimeInputMessage.RealtimeInput(
                 audio: nil,
+                mediaChunks: nil,
                 audioStreamEnd: true
             )
         )
@@ -524,6 +575,7 @@ final class GeminiLiveService: NSObject, ObservableObject {
                 // Log usage metadata
                 if let usage = serverMessage.usageMetadata,
                    let total = usage.totalTokenCount {
+                    self.totalTokenCount = total
                 }
             }
         } catch {

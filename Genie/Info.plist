@@ -2,8 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>NSScreenCaptureUsageDescription</key>
+    <string>Genie needs access to record your screen to share it with the AI assistant.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Genie needs access to your microphone to enable voice conversations with the AI assistant.</string>
 </dict>
 </plist>
-

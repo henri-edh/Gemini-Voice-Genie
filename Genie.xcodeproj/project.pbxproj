@@ -20,6 +20,7 @@
 		20950C472EE61AED00A87A3F /* VoiceChatViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C462EE61AED00A87A3F /* VoiceChatViewModel.swift */; };
 		20950C492EE61B1E00A87A3F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C482EE61B1E00A87A3F /* SettingsView.swift */; };
 		20950C4D2EE61FA000A87A3F /* TranscriptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C4C2EE61FA000A87A3F /* TranscriptionView.swift */; };
+		20950C4F2EE6285200A87A3F /* ScreenCaptureManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C4E2EE6285200A87A3F /* ScreenCaptureManager.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -57,6 +58,7 @@
 		20950C462EE61AED00A87A3F /* VoiceChatViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceChatViewModel.swift; sourceTree = "<group>"; };
 		20950C482EE61B1E00A87A3F /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		20950C4C2EE61FA000A87A3F /* TranscriptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptionView.swift; sourceTree = "<group>"; };
+		20950C4E2EE6285200A87A3F /* ScreenCaptureManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCaptureManager.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -151,6 +153,7 @@
 				20950C312EE61A6B00A87A3F /* GeminiLiveService.swift */,
 				20950C2F2EE61A6B00A87A3F /* AudioManager.swift */,
 				20950C462EE61AED00A87A3F /* VoiceChatViewModel.swift */,
+				20950C4E2EE6285200A87A3F /* ScreenCaptureManager.swift */,
 			);
 			path = Logic;
 			sourceTree = "<group>";
@@ -295,6 +298,7 @@
 				20950C492EE61B1E00A87A3F /* SettingsView.swift in Sources */,
 				20950C362EE61A6B00A87A3F /* AudioManager.swift in Sources */,
 				20950C472EE61AED00A87A3F /* VoiceChatViewModel.swift in Sources */,
+				20950C4F2EE6285200A87A3F /* ScreenCaptureManager.swift in Sources */,
 				20950C372EE61A6B00A87A3F /* ContentView.swift in Sources */,
 				20950C382EE61A6B00A87A3F /* GeminiLiveService.swift in Sources */,
 				20950C4D2EE61FA000A87A3F /* TranscriptionView.swift in Sources */,

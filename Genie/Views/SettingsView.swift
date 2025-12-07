@@ -13,10 +13,12 @@ struct SettingsView: View {
     @AppStorage("selected_voice") private var selectedVoice: String = "Kore"
     @AppStorage("selected_model") private var selectedModel: String = "gemini-2.0-flash-live-001"
     @AppStorage("system_prompt") private var systemPrompt: String = ""
+    @AppStorage("media_resolution") private var mediaResolution: String = "MEDIA_RESOLUTION_UNSPECIFIED"
     
     private let availableVoices = [
         "Kore", "Charon", "Fenrir", "Aoede", "Puck",
-        "Orbit", "Vale", "Zephyr", "Nova", "Sage"
+        "Orbit", "Vale", "Zephyr", "Nova", "Sage",
+        "Leda"
     ]
     
     private let availableModels = [
@@ -24,10 +26,38 @@ struct SettingsView: View {
         ("gemini-2.5-flash-native-audio-preview-09-2025", "Gemini 2.5 Native Audio (Preview)")
     ]
     
+    private let resolutionOptions = [
+        ("MEDIA_RESOLUTION_UNSPECIFIED", "Default"),
+        ("MEDIA_RESOLUTION_LOW", "Low"),
+        ("MEDIA_RESOLUTION_MEDIUM", "Medium"),
+        ("MEDIA_RESOLUTION_HIGH", "High")
+    ]
+    
     var body: some View {
+        TabView {
+            GeneralSettingsView
+                .tabItem {
+                    Label("General", systemImage: "gear")
+                }
+            
+            VoiceSettingsView
+                .tabItem {
+                    Label("Voice", systemImage: "waveform")
+                }
+            
+            SystemSettingsView
+                .tabItem {
+                    Label("System", systemImage: "text.bubble")
+                }
+        }
+        .frame(width: 500, height: 300)
+    }
+    
+    private var GeneralSettingsView: some View {
         Form {
             Section {
                 SecureField("API Key", text: $apiKey)
+                    .textFieldStyle(.roundedBorder)
                 
                 Text("Get your API key from [Google AI Studio](https://aistudio.google.com/app/apikey)")
                     .font(.caption)
@@ -35,7 +65,13 @@ struct SettingsView: View {
             } header: {
                 Text("Gemini API")
             }
-            
+        }
+        .formStyle(.grouped)
+        .padding()
+    }
+    
+    private var VoiceSettingsView: some View {
+        Form {
             Section {
                 Picker("Model", selection: $selectedModel) {
                     ForEach(availableModels, id: \.0) { model in
@@ -48,21 +84,33 @@ struct SettingsView: View {
                         Text(voice).tag(voice)
                     }
                 }
+                
+                Picker("Media Resolution", selection: $mediaResolution) {
+                    ForEach(resolutionOptions, id: \.0) { option in
+                        Text(option.1).tag(option.0)
+                    }
+                }
             } header: {
-                Text("Voice Settings")
+                Text("Configuration")
             }
-            
+        }
+        .formStyle(.grouped)
+        .padding()
+    }
+    
+    private var SystemSettingsView: some View {
+        Form {
             Section {
                 TextEditor(text: $systemPrompt)
-                    .frame(minHeight: 100)
                     .font(.body)
+                    .frame(minHeight: 150)
             } header: {
-                Text("System Prompt (Optional)")
+                Text("System Prompt")
             } footer: {
                 Text("Customize the AI's behavior and personality")
             }
         }
         .formStyle(.grouped)
-        .frame(minWidth: 450, minHeight: 400)
+        .padding()
     }
 }

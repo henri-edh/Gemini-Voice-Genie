@@ -16,6 +16,7 @@ final class VoiceChatViewModel: ObservableObject {
     
     let geminiService = GeminiLiveService()
     let audioManager = AudioManager()
+    let screenCaptureManager = ScreenCaptureManager()
     
     // MARK: - Settings (persisted)
     
@@ -23,6 +24,7 @@ final class VoiceChatViewModel: ObservableObject {
     @AppStorage("selected_voice") var selectedVoice: String = "Kore"
     @AppStorage("selected_model") var selectedModel: String = "gemini-2.0-flash-live-001"
     @AppStorage("system_prompt") var systemPrompt: String = ""
+    @AppStorage("media_resolution") var mediaResolution: String = "MEDIA_RESOLUTION_UNSPECIFIED"
     
     // MARK: - State
     
@@ -35,6 +37,9 @@ final class VoiceChatViewModel: ObservableObject {
     @Published var isModelSpeaking = false
     @Published var lastTranscription: String = ""
     @Published var isMuted = false
+    @Published var isScreenSharing = false
+    @Published var totalTokenCount = 0
+    @Published var isWebSearchEnabled = false
     
     var isConnected: Bool {
         geminiService.connectionState == .connected
@@ -99,6 +104,13 @@ final class VoiceChatViewModel: ObservableObject {
         geminiService.$lastTranscription
             .assign(to: &$lastTranscription)
         
+        geminiService.$totalTokenCount
+            .assign(to: &$totalTokenCount)
+        
+        // Forward screen capture manager properties
+        screenCaptureManager.$isSharing
+            .assign(to: &$isScreenSharing)
+        
         // Trigger objectWillChange when connection state changes
         geminiService.$connectionState
             .sink { [weak self] _ in
@@ -133,19 +145,27 @@ final class VoiceChatViewModel: ObservableObject {
                 try? await self.geminiService.sendAudio(audioData)
             }
         }
+        
+        // Send captured screen frames to Gemini
+        screenCaptureManager.onFrameCaptured = { [weak self] imageData in
+            guard let self = self else { return }
+            Task {
+                try? await self.geminiService.sendVideoFrame(imageData)
+            }
+        }
     }
     
     // MARK: - Actions
     
-    func toggleConnection() async {
+    func toggleConnection(withScreenSharing: Bool = false) async {
         if isConnected {
             await disconnect()
         } else {
-            await connect()
+            await connect(withScreenSharing: withScreenSharing)
         }
     }
     
-    func connect() async {
+    func connect(withScreenSharing: Bool = false) async {
         guard !apiKey.isEmpty else {
             errorMessage = "Please enter your Gemini API key in Settings"
             showError = true
@@ -157,10 +177,16 @@ final class VoiceChatViewModel: ObservableObject {
             
             try await geminiService.connect(
                 systemPrompt: systemPrompt.isEmpty ? nil : systemPrompt,
-                voiceName: selectedVoice
+                voiceName: selectedVoice,
+                mediaResolution: mediaResolution,
+                enableWebSearch: isWebSearchEnabled
             )
             
             try await audioManager.startCapture()
+            
+            if withScreenSharing {
+                await screenCaptureManager.startSharing()
+            }
         } catch {
             errorMessage = error.localizedDescription
             showError = true
@@ -172,6 +198,7 @@ final class VoiceChatViewModel: ObservableObject {
     func disconnect() async {
         audioManager.stopCapture()
         audioManager.stopPlayback()
+        await screenCaptureManager.stopSharing()
         geminiService.disconnect()
     }
     
@@ -183,5 +210,22 @@ final class VoiceChatViewModel: ObservableObject {
                 try? await geminiService.sendAudioStreamEnd()
             }
         }
+    }
+    
+    func toggleScreenSharing() async {
+        if isScreenSharing {
+            await screenCaptureManager.stopSharing()
+        } else {
+            await screenCaptureManager.startSharing()
+        }
+    }
+    
+    func toggleWebSearch() {
+        isWebSearchEnabled.toggle()
+        // If connected, we might want to reconnect or send a new config,
+        // but for now, the setting only applies to new connections
+        // as per typical WebSocket session behavior (config is sent on setup).
+        // If the API supports updating tools mid-session, we could implement that,
+        // but typically tools are defined at session start.
     }
 }
