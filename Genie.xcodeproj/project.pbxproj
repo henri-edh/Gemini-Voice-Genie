@@ -22,6 +22,7 @@
 		20950C4D2EE61FA000A87A3F /* TranscriptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C4C2EE61FA000A87A3F /* TranscriptionView.swift */; };
 		20950C4F2EE6285200A87A3F /* ScreenCaptureManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C4E2EE6285200A87A3F /* ScreenCaptureManager.swift */; };
 		20950C532EE62F8700A87A3F /* Genie.icon in Resources */ = {isa = PBXBuildFile; fileRef = 20950C522EE62F8700A87A3F /* Genie.icon */; };
+		20950C552EE63DC600A87A3F /* DisplayPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C542EE63DC600A87A3F /* DisplayPickerView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -61,6 +62,7 @@
 		20950C4C2EE61FA000A87A3F /* TranscriptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptionView.swift; sourceTree = "<group>"; };
 		20950C4E2EE6285200A87A3F /* ScreenCaptureManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCaptureManager.swift; sourceTree = "<group>"; };
 		20950C522EE62F8700A87A3F /* Genie.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Genie.icon; sourceTree = "<group>"; };
+		20950C542EE63DC600A87A3F /* DisplayPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayPickerView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -143,6 +145,7 @@
 			isa = PBXGroup;
 			children = (
 				20950C302EE61A6B00A87A3F /* ContentView.swift */,
+				20950C542EE63DC600A87A3F /* DisplayPickerView.swift */,
 				20950C4C2EE61FA000A87A3F /* TranscriptionView.swift */,
 				20950C482EE61B1E00A87A3F /* SettingsView.swift */,
 				20950C442EE61AB200A87A3F /* VoiceOrbView.swift */,
@@ -308,6 +311,7 @@
 				20950C4D2EE61FA000A87A3F /* TranscriptionView.swift in Sources */,
 				20950C392EE61A6B00A87A3F /* GenieApp.swift in Sources */,
 				20950C452EE61AB200A87A3F /* VoiceOrbView.swift in Sources */,
+				20950C552EE63DC600A87A3F /* DisplayPickerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

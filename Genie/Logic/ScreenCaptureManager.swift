@@ -26,13 +26,41 @@ class ScreenCaptureManager: NSObject, ObservableObject {
     private var lastCaptureTime: Date = .distantPast
     private let minimumFrameInterval: TimeInterval = 1.0
     
-    func startSharing() async {
+    func getAvailableDisplays() async throws -> [SCDisplay] {
+        let content = try await SCShareableContent.current
+        return content.displays
+    }
+    
+    func getDisplayPreview(for display: SCDisplay) async -> NSImage? {
+        let filter = SCContentFilter(display: display, excludingApplications: [], exceptingWindows: [])
+        let config = SCStreamConfiguration()
+        // Use a reasonable thumbnail resolution
+        config.width = 960
+        config.height = 540
+        config.showsCursor = false
+        
         do {
+            let cgImage = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+            return NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
+        } catch {
+            print("Failed to capture display preview: \(error)")
+            return nil
+        }
+    }
+    
+    func startSharing(display: SCDisplay? = nil) async {
+        do {
+            let selectedDisplay: SCDisplay
             let content = try await SCShareableContent.current
             
-            guard let display = content.displays.first else {
-                error = "No display found"
-                return
+            if let display = display {
+                selectedDisplay = display
+            } else {
+                guard let first = content.displays.first else {
+                    error = "No display found"
+                    return
+                }
+                selectedDisplay = first
             }
             
             // Exclude the app's own window to avoid infinity mirrors if possible
@@ -40,7 +68,7 @@ class ScreenCaptureManager: NSObject, ObservableObject {
             // We could filter out our own applications.
             let excludedApps = content.applications.filter { $0.bundleIdentifier == Bundle.main.bundleIdentifier }
             
-            let filter = SCContentFilter(display: display, excludingApplications: excludedApps, exceptingWindows: [])
+            let filter = SCContentFilter(display: selectedDisplay, excludingApplications: excludedApps, exceptingWindows: [])
             
             let config = SCStreamConfiguration()
             config.width = 1920 // Reasonable resolution for AI analysis

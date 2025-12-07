@@ -11,7 +11,7 @@ struct SettingsView: View {
     
     @AppStorage("gemini_api_key") private var apiKey: String = ""
     @AppStorage("selected_voice") private var selectedVoice: String = "Kore"
-    @AppStorage("selected_model") private var selectedModel: String = "gemini-2.0-flash-live-001"
+    @AppStorage("selected_model") private var selectedModel: String = "gemini-2.5-flash-native-audio-preview-09-2025"
     @AppStorage("system_prompt") private var systemPrompt: String = ""
     @AppStorage("media_resolution") private var mediaResolution: String = "MEDIA_RESOLUTION_UNSPECIFIED"
     
@@ -22,7 +22,6 @@ struct SettingsView: View {
     ]
     
     private let availableModels = [
-        ("gemini-2.0-flash-live-001", "Gemini 2.0 Flash Live"),
         ("gemini-2.5-flash-native-audio-preview-09-2025", "Gemini 2.5 Native Audio (Preview)")
     ]
     

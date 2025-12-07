@@ -8,6 +8,7 @@
 import Foundation
 import SwiftUI
 import Combine
+import ScreenCaptureKit
 
 @MainActor
 final class VoiceChatViewModel: ObservableObject {
@@ -22,24 +23,36 @@ final class VoiceChatViewModel: ObservableObject {
     
     @AppStorage("gemini_api_key") var apiKey: String = ""
     @AppStorage("selected_voice") var selectedVoice: String = "Kore"
-    @AppStorage("selected_model") var selectedModel: String = "gemini-2.0-flash-live-001"
+    @AppStorage("selected_model") var selectedModel: String = "gemini-2.5-flash-native-audio-preview-09-2025"
     @AppStorage("system_prompt") var systemPrompt: String = ""
     @AppStorage("media_resolution") var mediaResolution: String = "MEDIA_RESOLUTION_UNSPECIFIED"
+    @AppStorage("thinking_budget") var thinkingBudget: Int = 0
     
     // MARK: - State
     
     @Published var showError = false
     @Published var errorMessage = ""
     
+    @Published var showDisplayPicker = false
+    @Published var availableDisplays: [SCDisplay] = []
+    @Published var displayPreviews: [UInt32: NSImage] = [:]
+    
     // Forward published properties for UI observation
     @Published var inputLevel: Float = 0
     @Published var outputLevel: Float = 0
     @Published var isModelSpeaking = false
     @Published var lastTranscription: String = ""
+    @Published var currentThought: String = ""
     @Published var isMuted = false
     @Published var isScreenSharing = false
     @Published var totalTokenCount = 0
-    @Published var isWebSearchEnabled = false
+    @Published var isWebSearchEnabled = true
+    
+    // Client-side VAD state
+    private var isClientSideVADActive = false
+    private var lastSpeechTime = Date()
+    private let speechThreshold: Float = 0.2 // 20% input level
+    private let silenceDuration: TimeInterval = 1.0 // 1 second of silence to end turn
     
     var isConnected: Bool {
         geminiService.connectionState == .connected
@@ -89,7 +102,11 @@ final class VoiceChatViewModel: ObservableObject {
     private func setupObservers() {
         // Forward audio manager properties
         audioManager.$inputLevel
-            .assign(to: &$inputLevel)
+            .sink { [weak self] level in
+                self?.inputLevel = level
+                self?.handleClientSideVAD(level: level)
+            }
+            .store(in: &cancellables)
         
         audioManager.$outputLevel
             .assign(to: &$outputLevel)
@@ -103,6 +120,9 @@ final class VoiceChatViewModel: ObservableObject {
         
         geminiService.$lastTranscription
             .assign(to: &$lastTranscription)
+        
+        geminiService.$currentThought
+            .assign(to: &$currentThought)
         
         geminiService.$totalTokenCount
             .assign(to: &$totalTokenCount)
@@ -157,15 +177,43 @@ final class VoiceChatViewModel: ObservableObject {
     
     // MARK: - Actions
     
+    func getDisplayPreview(for display: SCDisplay) -> NSImage? {
+        displayPreviews[display.displayID]
+    }
+    
+    private func loadDisplayPreviews(displays: [SCDisplay]) async {
+        displayPreviews.removeAll()
+        for display in displays {
+            if let image = await screenCaptureManager.getDisplayPreview(for: display) {
+                displayPreviews[display.displayID] = image
+            }
+        }
+    }
+    
     func toggleConnection(withScreenSharing: Bool = false) async {
         if isConnected {
             await disconnect()
         } else {
+            // If screen sharing is requested, check for multiple displays
+            if withScreenSharing {
+                do {
+                    let displays = try await screenCaptureManager.getAvailableDisplays()
+                    if displays.count > 1 {
+                        self.availableDisplays = displays
+                        await loadDisplayPreviews(displays: displays)
+                        self.showDisplayPicker = true
+                        // Wait for user selection. The view should handle the picker and call connect(withScreenSharing: true, display: selected)
+                        return
+                    }
+                } catch {
+                    print("Error getting displays: \(error)")
+                }
+            }
             await connect(withScreenSharing: withScreenSharing)
         }
     }
     
-    func connect(withScreenSharing: Bool = false) async {
+    func connect(withScreenSharing: Bool = false, display: SCDisplay? = nil) async {
         guard !apiKey.isEmpty else {
             errorMessage = "Please enter your Gemini API key in Settings"
             showError = true
@@ -175,17 +223,22 @@ final class VoiceChatViewModel: ObservableObject {
         do {
             geminiService.configure(apiKey: apiKey, model: selectedModel)
             
+            let finalSystemPrompt = systemPrompt.isEmpty
+            ? "You are a helpful AI assistant. You must detect the language of the user's speech and respond in the same language. If the user speaks Arabic, respond in Arabic. If they speak English, respond in English."
+            : systemPrompt
+            
             try await geminiService.connect(
-                systemPrompt: systemPrompt.isEmpty ? nil : systemPrompt,
+                systemPrompt: finalSystemPrompt,
                 voiceName: selectedVoice,
                 mediaResolution: mediaResolution,
-                enableWebSearch: isWebSearchEnabled
+                enableWebSearch: isWebSearchEnabled,
+                thinkingBudget: thinkingBudget
             )
             
             try await audioManager.startCapture()
             
             if withScreenSharing {
-                await screenCaptureManager.startSharing()
+                await screenCaptureManager.startSharing(display: display)
             }
         } catch {
             errorMessage = error.localizedDescription
@@ -216,8 +269,26 @@ final class VoiceChatViewModel: ObservableObject {
         if isScreenSharing {
             await screenCaptureManager.stopSharing()
         } else {
-            await screenCaptureManager.startSharing()
+            do {
+                let displays = try await screenCaptureManager.getAvailableDisplays()
+                if displays.count > 1 {
+                    self.availableDisplays = displays
+                    await loadDisplayPreviews(displays: displays)
+                    self.showDisplayPicker = true
+                    // Wait for user selection
+                    return
+                } else if let first = displays.first {
+                    await screenCaptureManager.startSharing(display: first)
+                }
+            } catch {
+                errorMessage = error.localizedDescription
+                showError = true
+            }
         }
+    }
+    
+    func startScreenSharing(with display: SCDisplay) async {
+        await screenCaptureManager.startSharing(display: display)
     }
     
     func toggleWebSearch() {
@@ -227,5 +298,32 @@ final class VoiceChatViewModel: ObservableObject {
         // as per typical WebSocket session behavior (config is sent on setup).
         // If the API supports updating tools mid-session, we could implement that,
         // but typically tools are defined at session start.
+    }
+    
+    private func handleClientSideVAD(level: Float) {
+        // Only run if connected (server-side VAD is always disabled now)
+        guard isConnected else { return }
+        
+        // Gate VAD with output level to prevent echo self-interruption
+        // Since we don't have AEC, we must ignore input when the AI is speaking loudly
+        if outputLevel > 0.125 { return }
+        
+        if level > speechThreshold {
+            lastSpeechTime = Date()
+            
+            if !isClientSideVADActive {
+                isClientSideVADActive = true
+                Task {
+                    try? await geminiService.sendActivityStart()
+                }
+            }
+        } else if isClientSideVADActive {
+            if Date().timeIntervalSince(lastSpeechTime) > silenceDuration {
+                isClientSideVADActive = false
+                Task {
+                    try? await geminiService.sendActivityEnd()
+                }
+            }
+        }
     }
 }

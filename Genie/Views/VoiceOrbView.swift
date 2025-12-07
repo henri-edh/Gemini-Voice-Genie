@@ -13,6 +13,7 @@ struct VoiceOrbView: View {
     let outputLevel: Float
     let isConnected: Bool
     let isModelSpeaking: Bool
+    var currentThought: String = ""
     
     @State private var pulseScale: CGFloat = 1.0
     @State private var rotation: Double = 0
@@ -26,6 +27,15 @@ struct VoiceOrbView: View {
     
     private var activeLevel: CGFloat {
         CGFloat(max(outputLevel, inputLevel))
+    }
+    
+    private var firstLineOfThought: String {
+        guard !currentThought.isEmpty else { return "" }
+        let lines = currentThought.components(separatedBy: .newlines)
+        let title = lines.first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        
+        // Remove Markdown bold tags
+        return title.replacingOccurrences(of: "**", with: "")
     }
     
     var body: some View {
@@ -140,6 +150,17 @@ struct VoiceOrbView: View {
                         lineWidth: 2
                     )
                     .scaleEffect(0.95)
+                
+                // Mystical Thought Text
+                if !currentThought.isEmpty {
+                    Text(firstLineOfThought)
+                        .font(.system(size: 14, weight: .light, design: .serif))
+                        .foregroundColor(.white.opacity(0.9))
+                        .multilineTextAlignment(.center)
+                        .padding(20)
+                        .shadow(color: .white.opacity(0.6), radius: 4, x: 0, y: 0)
+                        .transition(.opacity.animation(.easeInOut(duration: 0.5)))
+                }
                 
             } else {
                 // Simple static orb when not connected

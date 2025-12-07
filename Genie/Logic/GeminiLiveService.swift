@@ -23,6 +23,12 @@ struct GeminiSessionConfig: Encodable {
     struct GenerationConfig: Encodable {
         let responseModalities: [String]
         let speechConfig: SpeechConfig?
+        let thinkingConfig: ThinkingConfig?
+    }
+    
+    struct ThinkingConfig: Encodable {
+        let thinkingBudget: Int
+        let includeThoughts: Bool?
     }
     
     struct SpeechConfig: Encodable {
@@ -78,6 +84,8 @@ struct RealtimeInputMessage: Encodable {
         let audio: AudioBlob?
         let mediaChunks: [MediaChunk]?
         let audioStreamEnd: Bool?
+        let activityStart: ActivityStart?
+        let activityEnd: ActivityEnd?
         
         struct AudioBlob: Encodable {
             let data: String // Base64 encoded PCM audio
@@ -88,6 +96,9 @@ struct RealtimeInputMessage: Encodable {
             let mimeType: String
             let data: String
         }
+        
+        struct ActivityStart: Encodable {}
+        struct ActivityEnd: Encodable {}
     }
 }
 
@@ -135,6 +146,7 @@ struct ServerMessage: Decodable {
             struct Part: Decodable {
                 let text: String?
                 let inlineData: InlineData?
+                let thought: Bool?
                 
                 struct InlineData: Decodable {
                     let mimeType: String?
@@ -190,6 +202,7 @@ final class GeminiLiveService: NSObject, ObservableObject {
     @Published private(set) var lastTranscription: String = ""
     @Published private(set) var lastInputTranscription: String = ""
     @Published private(set) var totalTokenCount: Int = 0
+    @Published private(set) var currentThought: String = ""
     
     // Accumulate transcription for current turn
     private var currentTurnTranscription: String = ""
@@ -210,10 +223,9 @@ final class GeminiLiveService: NSObject, ObservableObject {
     
     // Available models - can be set via configure()
     static let availableModels = [
-        "gemini-2.0-flash-live-001",
         "gemini-2.5-flash-native-audio-preview-09-2025"
     ]
-    private var model = "gemini-2.0-flash-live-001"
+    private var model = "gemini-2.5-flash-native-audio-preview-09-2025"
     private let apiVersion = "v1beta"
     
     // Connection continuation for async/await
@@ -241,7 +253,7 @@ final class GeminiLiveService: NSObject, ObservableObject {
     }
     
     /// Connect to the Gemini Live API
-    func connect(systemPrompt: String? = nil, voiceName: String = "Kore", mediaResolution: String? = nil, enableWebSearch: Bool = false) async throws {
+    func connect(systemPrompt: String? = nil, voiceName: String = "Kore", mediaResolution: String? = nil, enableWebSearch: Bool = false, thinkingBudget: Int = 0) async throws {
         guard !apiKey.isEmpty else {
             throw GeminiError.missingAPIKey
         }
@@ -296,7 +308,11 @@ final class GeminiLiveService: NSObject, ObservableObject {
                             voiceName: voiceName
                         )
                     )
-                )
+                ),
+                thinkingConfig: thinkingBudget > 0 ? GeminiSessionConfig.ThinkingConfig(
+                    thinkingBudget: thinkingBudget,
+                    includeThoughts: true
+                ) : nil
             ),
             systemInstruction: systemPrompt.map { prompt in
                 GeminiSessionConfig.SystemInstruction(
@@ -304,7 +320,9 @@ final class GeminiLiveService: NSObject, ObservableObject {
                 )
             },
             realtimeInputConfig: GeminiSessionConfig.RealtimeInputConfig(
-                automaticActivityDetection: nil, // Use defaults
+                automaticActivityDetection: GeminiSessionConfig.RealtimeInputConfig.AutomaticActivityDetection(
+                    disabled: true
+                ),
                 mediaResolution: mediaResolution == "MEDIA_RESOLUTION_UNSPECIFIED" ? nil : mediaResolution
             ),
             outputAudioTranscription: GeminiSessionConfig.AudioTranscriptionConfig(),
@@ -378,7 +396,9 @@ final class GeminiLiveService: NSObject, ObservableObject {
                     mimeType: "audio/pcm;rate=16000"
                 ),
                 mediaChunks: nil,
-                audioStreamEnd: nil
+                audioStreamEnd: nil,
+                activityStart: nil,
+                activityEnd: nil
             )
         )
         
@@ -407,7 +427,9 @@ final class GeminiLiveService: NSObject, ObservableObject {
                         data: base64Image
                     )
                 ],
-                audioStreamEnd: nil
+                audioStreamEnd: nil,
+                activityStart: nil,
+                activityEnd: nil
             )
         )
         
@@ -422,7 +444,48 @@ final class GeminiLiveService: NSObject, ObservableObject {
             realtimeInput: RealtimeInputMessage.RealtimeInput(
                 audio: nil,
                 mediaChunks: nil,
-                audioStreamEnd: true
+                audioStreamEnd: true,
+                activityStart: nil,
+                activityEnd: nil
+            )
+        )
+        
+        try await sendJSON(message)
+    }
+    
+    /// Send activity start signal (for manual VAD)
+    func sendActivityStart() async throws {
+        guard connectionState == .connected else { return }
+        
+        // Clear previous thought when starting new activity
+        await MainActor.run {
+            self.currentThought = ""
+        }
+        
+        let message = RealtimeInputMessage(
+            realtimeInput: RealtimeInputMessage.RealtimeInput(
+                audio: nil,
+                mediaChunks: nil,
+                audioStreamEnd: nil,
+                activityStart: RealtimeInputMessage.RealtimeInput.ActivityStart(),
+                activityEnd: nil
+            )
+        )
+        
+        try await sendJSON(message)
+    }
+    
+    /// Send activity end signal (for manual VAD)
+    func sendActivityEnd() async throws {
+        guard connectionState == .connected else { return }
+        
+        let message = RealtimeInputMessage(
+            realtimeInput: RealtimeInputMessage.RealtimeInput(
+                audio: nil,
+                mediaChunks: nil,
+                audioStreamEnd: nil,
+                activityStart: nil,
+                activityEnd: RealtimeInputMessage.RealtimeInput.ActivityEnd()
             )
         )
         
@@ -536,6 +599,14 @@ final class GeminiLiveService: NSObject, ObservableObject {
                                let audioData = Data(base64Encoded: base64Data) {
                                 self.isModelSpeaking = true
                                 self.onAudioReceived?(audioData)
+                                
+                                // Clear thought when audio starts
+                                self.currentThought = ""
+                            }
+                            
+                            // Handle thoughts
+                            if part.thought == true, let thoughtText = part.text {
+                                self.currentThought += thoughtText
                             }
                         }
                     }
@@ -547,6 +618,7 @@ final class GeminiLiveService: NSObject, ObservableObject {
                         // Clear accumulated transcription on interruption
                         self.currentTurnTranscription = ""
                         self.lastTranscription = ""
+                        self.currentThought = ""
                         print("Model interrupted")
                     }
                     
@@ -556,7 +628,7 @@ final class GeminiLiveService: NSObject, ObservableObject {
                         self.onTurnComplete?()
                         // Clear accumulated transcription for next turn
                         self.currentTurnTranscription = ""
-                        self.lastTranscription = ""
+                        self.currentThought = ""
                         print("Turn complete")
                     }
                     

@@ -7,96 +7,75 @@
 
 import SwiftUI
 import Combine
+import ScreenCaptureKit
 
 // MARK: - Main View
 
 struct ContentView: View {
     
     @StateObject private var viewModel = VoiceChatViewModel()
+    @State private var showSettingsPopover = false
     
     var body: some View {
         VStack(spacing: 0) {
-            // Top Bar for Settings / Tools (Disconnected state only)
-            if !viewModel.isConnected {
-                HStack {
-                    Spacer()
-                    webSearchToggle
-                }
-                .frame(height: 60)
-            } else {
-                HStack {
-                    Spacer()
-                    // Web Search Indicator
-                    ZStack {
-                        Circle()
-                            .fill(viewModel.isWebSearchEnabled ? Color.green.opacity(0.8) : Color.gray.opacity(0.3))
-                            .frame(width: 32, height: 32)
-                        
-                        Image(systemName: "globe")
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundColor(.white)
-                    }
-                    .help("Web Search is \(viewModel.isWebSearchEnabled ? "On" : "Off")")
-                    .padding([.top, .trailing], 20)
-                }
-                .frame(height: 60)
-            }
-            
             Spacer()
-                .frame(height: 20)
             
             // Voice orb visualization
             VoiceOrbView(
                 inputLevel: viewModel.inputLevel,
                 outputLevel: viewModel.outputLevel,
                 isConnected: viewModel.isConnected,
-                isModelSpeaking: viewModel.isModelSpeaking
+                isModelSpeaking: viewModel.isModelSpeaking,
+                currentThought: viewModel.currentThought
             )
-            .frame(width: 200, height: 200)
+            .frame(width: 180, height: 180)
             
             // Transcription text or message
             if viewModel.isConnected {
                 TranscriptionView(text: viewModel.lastTranscription)
-                    .frame(height: 120)
-                    .padding(.top, 40)
+                    .frame(height: 100)
+                    .padding(.top, 20)
             } else {
                 Text("Start a new chat to use advanced voice")
                     .font(.system(size: 14, weight: .regular))
                     .foregroundColor(Color(red: 0.4, green: 0.4, blue: 0.45))
                     .multilineTextAlignment(.center)
-                    .padding(.top, 80)
+                    .padding(.top, 20)
             }
             
             Spacer()
             
             // Control buttons
-            HStack(spacing: 40) {
+            HStack(spacing: 25) {
                 if viewModel.isConnected {
                     microphoneButton
                     screenShareButton
                     endCallButton
                     Spacer()
                 } else {
-                    // Call button (when not connected)
-                    Spacer()
-                    voiceCallButton
-                    videoCallButton
-                    Spacer()
+                    Group {
+                        Spacer()
+                        voiceCallButton
+                        videoCallButton
+                        settingsButton
+                        Spacer()
+                    }
+                    .padding(.bottom, 20)
                 }
             }
             .padding(.horizontal, 40)
-            .padding(.bottom, 20)
-            
+            .padding(.bottom, 10)
+            .popover(isPresented: $viewModel.showDisplayPicker) {
+                DisplayPickerView(viewModel: viewModel, isPresented: $viewModel.showDisplayPicker)
+            }
             // Token usage
             if viewModel.isConnected {
                 usage
             }
         }
         .frame(
-            minWidth: 460,
-            maxWidth: 460,
-            minHeight: 540,
-            maxHeight: 540
+            width: 350,
+            height: 450,
         )
         .alert("Error", isPresented: $viewModel.showError) {
             Button("OK", role: .cancel) {}
@@ -105,23 +84,37 @@ struct ContentView: View {
         }
     }
     
-    var webSearchToggle: some View {
+    var settingsButton: some View {
         Button {
-            viewModel.toggleWebSearch()
+            showSettingsPopover.toggle()
         } label: {
             ZStack {
                 Circle()
-                    .fill(viewModel.isWebSearchEnabled ? Color.green : Color.gray.opacity(0.3))
-                    .frame(width: 32, height: 32)
+                    .fill(Color.gray.opacity(0.2))
+                    .frame(width: 48, height: 48)
                 
-                Image(systemName: "globe")
-                    .font(.system(size: 16, weight: .medium))
+                Image(systemName: "slider.horizontal.3")
+                    .font(.system(size: 20, weight: .medium))
                     .foregroundColor(.white)
             }
         }
         .buttonStyle(.plain)
-        .help("Toggle Web Search")
-        .padding([.top, .trailing], 20)
+        .popover(isPresented: $showSettingsPopover) {
+            VStack(alignment: .leading, spacing: 20) {
+                Toggle("Web Search", isOn: $viewModel.isWebSearchEnabled)
+                    .toggleStyle(.switch)
+                
+                VStack(alignment: .leading) {
+                    Text("Thinking Budget: \(viewModel.thinkingBudget)")
+                    Slider(value: Binding(
+                        get: { Double(viewModel.thinkingBudget) },
+                        set: { viewModel.thinkingBudget = Int($0) }
+                    ), in: 0...4096, step: 128)
+                }
+            }
+            .padding()
+            .frame(width: 300)
+        }
     }
     
     var microphoneButton: some View {
