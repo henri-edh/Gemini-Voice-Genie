@@ -6,6 +6,22 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		20950C362EE61A6B00A87A3F /* AudioManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C2F2EE61A6B00A87A3F /* AudioManager.swift */; };
+		20950C372EE61A6B00A87A3F /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C302EE61A6B00A87A3F /* ContentView.swift */; };
+		20950C382EE61A6B00A87A3F /* GeminiLiveService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C312EE61A6B00A87A3F /* GeminiLiveService.swift */; };
+		20950C392EE61A6B00A87A3F /* GenieApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C332EE61A6B00A87A3F /* GenieApp.swift */; };
+		20950C3A2EE61A6B00A87A3F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 20950C2E2EE61A6B00A87A3F /* Assets.xcassets */; };
+		20950C3B2EE61A6B00A87A3F /* Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 20950C342EE61A6B00A87A3F /* Info.plist */; };
+		20950C3E2EE61A7100A87A3F /* GenieTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C3C2EE61A7100A87A3F /* GenieTests.swift */; };
+		20950C422EE61A7200A87A3F /* GenieUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C3F2EE61A7200A87A3F /* GenieUITests.swift */; };
+		20950C432EE61A7200A87A3F /* GenieUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C402EE61A7200A87A3F /* GenieUITestsLaunchTests.swift */; };
+		20950C452EE61AB200A87A3F /* VoiceOrbView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C442EE61AB200A87A3F /* VoiceOrbView.swift */; };
+		20950C472EE61AED00A87A3F /* VoiceChatViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C462EE61AED00A87A3F /* VoiceChatViewModel.swift */; };
+		20950C492EE61B1E00A87A3F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C482EE61B1E00A87A3F /* SettingsView.swift */; };
+		20950C4D2EE61FA000A87A3F /* TranscriptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C4C2EE61FA000A87A3F /* TranscriptionView.swift */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		205C63B22EE36DF70001D970 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -27,25 +43,21 @@
 		205C63A42EE36DF60001D970 /* Genie.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Genie.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		205C63B12EE36DF70001D970 /* GenieTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GenieTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		205C63BB2EE36DF70001D970 /* GenieUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GenieUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		20950C2E2EE61A6B00A87A3F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		20950C2F2EE61A6B00A87A3F /* AudioManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioManager.swift; sourceTree = "<group>"; };
+		20950C302EE61A6B00A87A3F /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		20950C312EE61A6B00A87A3F /* GeminiLiveService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeminiLiveService.swift; sourceTree = "<group>"; };
+		20950C322EE61A6B00A87A3F /* Genie.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Genie.entitlements; sourceTree = "<group>"; };
+		20950C332EE61A6B00A87A3F /* GenieApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenieApp.swift; sourceTree = "<group>"; };
+		20950C342EE61A6B00A87A3F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		20950C3C2EE61A7100A87A3F /* GenieTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenieTests.swift; sourceTree = "<group>"; };
+		20950C3F2EE61A7200A87A3F /* GenieUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenieUITests.swift; sourceTree = "<group>"; };
+		20950C402EE61A7200A87A3F /* GenieUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenieUITestsLaunchTests.swift; sourceTree = "<group>"; };
+		20950C442EE61AB200A87A3F /* VoiceOrbView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceOrbView.swift; sourceTree = "<group>"; };
+		20950C462EE61AED00A87A3F /* VoiceChatViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceChatViewModel.swift; sourceTree = "<group>"; };
+		20950C482EE61B1E00A87A3F /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		20950C4C2EE61FA000A87A3F /* TranscriptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptionView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
-
-/* Begin PBXFileSystemSynchronizedRootGroup section */
-		205C63A62EE36DF60001D970 /* Genie */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Genie;
-			sourceTree = "<group>";
-		};
-		205C63B42EE36DF70001D970 /* GenieTests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = GenieTests;
-			sourceTree = "<group>";
-		};
-		205C63BE2EE36DF70001D970 /* GenieUITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = GenieUITests;
-			sourceTree = "<group>";
-		};
-/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		205C63A12EE36DF60001D970 /* Frameworks */ = {
@@ -75,9 +87,9 @@
 		205C639B2EE36DF60001D970 = {
 			isa = PBXGroup;
 			children = (
-				205C63A62EE36DF60001D970 /* Genie */,
-				205C63B42EE36DF70001D970 /* GenieTests */,
-				205C63BE2EE36DF70001D970 /* GenieUITests */,
+				20950C352EE61A6B00A87A3F /* Genie */,
+				20950C3D2EE61A7100A87A3F /* GenieTests */,
+				20950C412EE61A7200A87A3F /* GenieUITests */,
 				205C63A52EE36DF60001D970 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -90,6 +102,57 @@
 				205C63BB2EE36DF70001D970 /* GenieUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		20950C352EE61A6B00A87A3F /* Genie */ = {
+			isa = PBXGroup;
+			children = (
+				20950C332EE61A6B00A87A3F /* GenieApp.swift */,
+				20950C4A2EE61B2900A87A3F /* Views */,
+				20950C4B2EE61B3400A87A3F /* Logic */,
+				20950C322EE61A6B00A87A3F /* Genie.entitlements */,
+				20950C342EE61A6B00A87A3F /* Info.plist */,
+				20950C2E2EE61A6B00A87A3F /* Assets.xcassets */,
+			);
+			path = Genie;
+			sourceTree = "<group>";
+		};
+		20950C3D2EE61A7100A87A3F /* GenieTests */ = {
+			isa = PBXGroup;
+			children = (
+				20950C3C2EE61A7100A87A3F /* GenieTests.swift */,
+			);
+			path = GenieTests;
+			sourceTree = "<group>";
+		};
+		20950C412EE61A7200A87A3F /* GenieUITests */ = {
+			isa = PBXGroup;
+			children = (
+				20950C3F2EE61A7200A87A3F /* GenieUITests.swift */,
+				20950C402EE61A7200A87A3F /* GenieUITestsLaunchTests.swift */,
+			);
+			path = GenieUITests;
+			sourceTree = "<group>";
+		};
+		20950C4A2EE61B2900A87A3F /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				20950C302EE61A6B00A87A3F /* ContentView.swift */,
+				20950C4C2EE61FA000A87A3F /* TranscriptionView.swift */,
+				20950C482EE61B1E00A87A3F /* SettingsView.swift */,
+				20950C442EE61AB200A87A3F /* VoiceOrbView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		20950C4B2EE61B3400A87A3F /* Logic */ = {
+			isa = PBXGroup;
+			children = (
+				20950C312EE61A6B00A87A3F /* GeminiLiveService.swift */,
+				20950C2F2EE61A6B00A87A3F /* AudioManager.swift */,
+				20950C462EE61AED00A87A3F /* VoiceChatViewModel.swift */,
+			);
+			path = Logic;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -106,9 +169,6 @@
 			buildRules = (
 			);
 			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				205C63A62EE36DF60001D970 /* Genie */,
 			);
 			name = Genie;
 			packageProductDependencies = (
@@ -130,9 +190,6 @@
 			dependencies = (
 				205C63B32EE36DF70001D970 /* PBXTargetDependency */,
 			);
-			fileSystemSynchronizedGroups = (
-				205C63B42EE36DF70001D970 /* GenieTests */,
-			);
 			name = GenieTests;
 			packageProductDependencies = (
 			);
@@ -152,9 +209,6 @@
 			);
 			dependencies = (
 				205C63BD2EE36DF70001D970 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				205C63BE2EE36DF70001D970 /* GenieUITests */,
 			);
 			name = GenieUITests;
 			packageProductDependencies = (
@@ -212,6 +266,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				20950C3A2EE61A6B00A87A3F /* Assets.xcassets in Resources */,
+				20950C3B2EE61A6B00A87A3F /* Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -236,6 +292,14 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				20950C492EE61B1E00A87A3F /* SettingsView.swift in Sources */,
+				20950C362EE61A6B00A87A3F /* AudioManager.swift in Sources */,
+				20950C472EE61AED00A87A3F /* VoiceChatViewModel.swift in Sources */,
+				20950C372EE61A6B00A87A3F /* ContentView.swift in Sources */,
+				20950C382EE61A6B00A87A3F /* GeminiLiveService.swift in Sources */,
+				20950C4D2EE61FA000A87A3F /* TranscriptionView.swift in Sources */,
+				20950C392EE61A6B00A87A3F /* GenieApp.swift in Sources */,
+				20950C452EE61AB200A87A3F /* VoiceOrbView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -243,6 +307,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				20950C3E2EE61A7100A87A3F /* GenieTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -250,6 +315,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				20950C422EE61A7200A87A3F /* GenieUITests.swift in Sources */,
+				20950C432EE61A7200A87A3F /* GenieUITestsLaunchTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -394,6 +461,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Genie/Genie.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
@@ -403,7 +471,9 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Genie/Info.plist;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Genie needs access to your microphone to enable voice conversations with the AI assistant.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -426,6 +496,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Genie/Genie.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
@@ -435,7 +506,9 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Genie/Info.plist;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Genie needs access to your microphone to enable voice conversations with the AI assistant.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
