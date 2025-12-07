@@ -1,0 +1,47 @@
+{
+  "fill" : {
+    "automatic-gradient" : "extended-srgb:0.00000,0.53333,1.00000,1.00000"
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "image-name" : "oilcan.fill@10x 2.png",
+          "name" : "oilcan.fill@10x 2",
+          "position" : {
+            "scale" : 1,
+            "translation-in-points" : [
+              12.938114597930962,
+              187.99314676950223
+            ]
+          }
+        },
+        {
+          "image-name" : "new-Gemini-icon-cover.png",
+          "name" : "new-Gemini-icon-cover",
+          "position" : {
+            "scale" : 0.6,
+            "translation-in-points" : [
+              207.66188540206895,
+              -136.59314676950225
+            ]
+          }
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.5
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "circles" : [
+      "watchOS"
+    ],
+    "squares" : "shared"
+  }
+}

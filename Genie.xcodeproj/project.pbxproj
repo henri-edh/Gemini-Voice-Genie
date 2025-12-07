@@ -21,6 +21,7 @@
 		20950C492EE61B1E00A87A3F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C482EE61B1E00A87A3F /* SettingsView.swift */; };
 		20950C4D2EE61FA000A87A3F /* TranscriptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C4C2EE61FA000A87A3F /* TranscriptionView.swift */; };
 		20950C4F2EE6285200A87A3F /* ScreenCaptureManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C4E2EE6285200A87A3F /* ScreenCaptureManager.swift */; };
+		20950C532EE62F8700A87A3F /* Genie.icon in Resources */ = {isa = PBXBuildFile; fileRef = 20950C522EE62F8700A87A3F /* Genie.icon */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -59,6 +60,7 @@
 		20950C482EE61B1E00A87A3F /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		20950C4C2EE61FA000A87A3F /* TranscriptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptionView.swift; sourceTree = "<group>"; };
 		20950C4E2EE6285200A87A3F /* ScreenCaptureManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCaptureManager.swift; sourceTree = "<group>"; };
+		20950C522EE62F8700A87A3F /* Genie.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Genie.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -114,6 +116,7 @@
 				20950C4B2EE61B3400A87A3F /* Logic */,
 				20950C322EE61A6B00A87A3F /* Genie.entitlements */,
 				20950C342EE61A6B00A87A3F /* Info.plist */,
+				20950C522EE62F8700A87A3F /* Genie.icon */,
 				20950C2E2EE61A6B00A87A3F /* Assets.xcassets */,
 			);
 			path = Genie;
@@ -269,6 +272,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				20950C532EE62F8700A87A3F /* Genie.icon in Resources */,
 				20950C3A2EE61A6B00A87A3F /* Assets.xcassets in Resources */,
 				20950C3B2EE61A6B00A87A3F /* Info.plist in Resources */,
 			);
@@ -463,7 +467,7 @@
 		205C63C62EE36DF70001D970 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = Genie;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Genie/Genie.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -498,7 +502,7 @@
 		205C63C72EE36DF70001D970 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = Genie;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Genie/Genie.entitlements;
 				CODE_SIGN_STYLE = Automatic;

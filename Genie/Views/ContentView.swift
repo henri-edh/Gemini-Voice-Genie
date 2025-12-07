@@ -16,7 +16,6 @@ struct ContentView: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            
             // Top Bar for Settings / Tools (Disconnected state only)
             if !viewModel.isConnected {
                 HStack {
