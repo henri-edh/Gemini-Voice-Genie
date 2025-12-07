@@ -34,6 +34,7 @@ final class VoiceChatViewModel: ObservableObject {
     @Published var outputLevel: Float = 0
     @Published var isModelSpeaking = false
     @Published var lastTranscription: String = ""
+    @Published var isMuted = false
     
     var isConnected: Bool {
         geminiService.connectionState == .connected
@@ -87,6 +88,9 @@ final class VoiceChatViewModel: ObservableObject {
         
         audioManager.$outputLevel
             .assign(to: &$outputLevel)
+        
+        audioManager.$isMuted
+            .assign(to: &$isMuted)
         
         // Forward gemini service properties
         geminiService.$isModelSpeaking

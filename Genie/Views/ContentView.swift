@@ -48,22 +48,22 @@ struct ContentView: View {
                 if viewModel.isConnected {
                     // Microphone button (when connected)
                     Button {
-                        Task {
-                            await viewModel.toggleConnection()
-                        }
+                        viewModel.toggleMute()
                     } label: {
                         ZStack {
                             Circle()
                                 .fill(Color.black)
                                 .frame(width: 48, height: 48)
                             
-                            Image(systemName: "waveform")
+                            Image(systemName: viewModel.isMuted ? "mic.slash.fill" : "mic.fill")
                                 .font(.system(size: 20, weight: .medium))
                                 .foregroundColor(.white)
                         }
                     }
                     .buttonStyle(.plain)
+                    
                     Spacer()
+                    
                     // Close/Stop button
                     Button {
                         Task {
@@ -74,6 +74,7 @@ struct ContentView: View {
                             Circle()
                                 .fill(Color(red: 0.96, green: 0.26, blue: 0.21))
                                 .frame(width: 48, height: 48)
+                            
                             Image(systemName: "xmark")
                                 .font(.system(size: 18, weight: .semibold))
                                 .foregroundColor(.white)

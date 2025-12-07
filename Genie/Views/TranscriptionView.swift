@@ -11,15 +11,30 @@ struct TranscriptionView: View {
     let text: String
     
     var body: some View {
-        ScrollView {
-            Text(text.isEmpty ? " " : text)
-                .font(.system(size: 15, weight: .regular))
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .lineSpacing(4)
-                .padding(.horizontal, 30)
-                .frame(maxWidth: .infinity)
+        GeometryReader { geometry in
+            ScrollView {
+                Text(text.isEmpty ? " " : text)
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(4)
+                    .padding(.horizontal, 30)
+                    .frame(width: geometry.size.width)
+                    .frame(minHeight: geometry.size.height)
+                    .minimumScaleFactor(0.75)
+            }
+            .mask(
+                LinearGradient(
+                    gradient: Gradient(stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: .black, location: 0.15),
+                        .init(color: .black, location: 0.85),
+                        .init(color: .clear, location: 1)
+                    ]),
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
         }
-        .frame(maxHeight: .infinity)
     }
 }
