@@ -31,42 +31,37 @@ struct ContentView: View {
             .frame(width: 180, height: 180)
             
             // Transcription text or message
-            if viewModel.isConnected {
-                TranscriptionView(text: viewModel.lastTranscription)
-                    .frame(height: 100)
-                    .padding(.top, 20)
-            } else {
-                Text("Start a new chat to use advanced voice")
-                    .font(.system(size: 14, weight: .regular))
-                    .foregroundColor(Color(red: 0.4, green: 0.4, blue: 0.45))
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 20)
+            ZStack {
+                if viewModel.isConnected {
+                    TranscriptionView(text: viewModel.lastTranscription)
+                } else {
+                    Text("Start a new call")
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundColor(Color(red: 0.4, green: 0.4, blue: 0.45))
+                        .multilineTextAlignment(.center)
+                }
             }
+            .frame(height: 100)
+            .padding(.top, 20)
             
             Spacer()
             
             // Control buttons
-            Group {
+            HStack(spacing: 25) {
                 if viewModel.isConnected {
-                    HStack(spacing: 17) {
-                        Spacer()
-                        microphoneButton
-                        screenShareButton
-                        Spacer(minLength: 50)
-                        endCallButton
-                        Spacer()
-                    }
+                    microphoneButton
+                    screenShareButton
+                    endCallButton
+                    Spacer()
                 } else {
-                    HStack(spacing: 25) {
-                        Group {
-                            Spacer()
-                            voiceCallButton
-                            videoCallButton
-                            settingsButton
-                            Spacer()
-                        }
-                        .padding(.bottom, 20)
+                    Group {
+                        Spacer()
+                        voiceCallButton
+                        videoCallButton
+                        settingsButton
+                        Spacer()
                     }
+                    .padding(.bottom, 10)
                 }
             }
             .padding(.horizontal, 40)
@@ -83,6 +78,7 @@ struct ContentView: View {
             width: 350,
             height: 450,
         )
+        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: viewModel.isConnected)
         .alert("Error", isPresented: $viewModel.showError) {
             Button("OK", role: .cancel) {}
         } message: {

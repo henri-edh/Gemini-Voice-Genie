@@ -15,11 +15,12 @@ struct VoiceOrbView: View {
     let isModelSpeaking: Bool
     var currentThought: String = ""
     
-    @State private var pulseScale: CGFloat = 1.0
-    @State private var rotation: Double = 0
-    @State private var liquidOffset1: CGFloat = 0
-    @State private var liquidOffset2: CGFloat = 0
-    @State private var isAnimating: Bool = false
+    // Animation States
+    @State private var rotation1: Double = 0
+    @State private var rotation2: Double = 0
+    @State private var wobble1: CGFloat = -3 // Start at negative amplitude for symmetry
+    @State private var wobble2: CGFloat = -3
+    @State private var breatheScale: CGFloat = 1.0
     
     private var isSpeaking: Bool {
         isConnected && (activeLevel > 0.05 || isModelSpeaking)
@@ -33,37 +34,39 @@ struct VoiceOrbView: View {
         guard !currentThought.isEmpty else { return "" }
         let lines = currentThought.components(separatedBy: .newlines)
         let title = lines.first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        
-        // Remove Markdown bold tags
         return title.replacingOccurrences(of: "**", with: "")
     }
     
     var body: some View {
         ZStack {
-            if isConnected {
-                // Hollow glass sphere with liquid inside
-                
-                // Outer glass shell
-                Circle()
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.4),
-                                Color.white.opacity(0.15),
-                                Color.white.opacity(0.05)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 3
-                    )
-                    .background(
-                        Circle()
-                            .fill(Color.black.opacity(0.02))
-                    )
-                    .shadow(color: Color.blue.opacity(0.2), radius: 20)
-                
-                // Liquid inside - layer 1
+            // MARK: - Glass Shell (Background)
+            // Always visible, provides the container look
+            Circle()
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.4),
+                            Color.white.opacity(0.1),
+                            Color.white.opacity(0.05)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 3
+                )
+                .background(
+                    Circle()
+                        .fill(Color.black.opacity(isConnected ? 0.3 : 0.1))
+                )
+                .shadow(
+                    color: isConnected ? Color.blue.opacity(0.3) : Color.black.opacity(0.1),
+                    radius: isConnected ? 20 : 10
+                )
+            
+            // MARK: - Liquid Core
+            // This is the main animated part. It exists in both states but changes appearance.
+            ZStack {
+                // Layer 1: Main Liquid
                 Circle()
                     .fill(
                         AngularGradient(
@@ -75,15 +78,17 @@ struct VoiceOrbView: View {
                                 Color(red: 0.3, green: 0.6, blue: 1.0)
                             ]),
                             center: .center,
-                            startAngle: .degrees(rotation),
-                            endAngle: .degrees(rotation + 360)
+                            startAngle: .degrees(rotation1),
+                            endAngle: .degrees(rotation1 + 360)
                         )
                     )
-                    .scaleEffect(0.7 + activeLevel * 0.2)
-                    .blur(radius: 8)
-                    .opacity(0.6)
+                    .scaleEffect(isConnected ? (0.8 + activeLevel * 0.3) : 0.7)
+                    .offset(x: isConnected ? wobble1 : 0, y: isConnected ? wobble2 : 0)
+                    .opacity(isConnected ? 0.8 : 0.3)
+                    .blur(radius: isConnected ? 10 : 15)
+                    .grayscale(isConnected ? 0 : 0.8) // Desaturate when disconnected
                 
-                // Liquid inside - layer 2 (counter-rotating)
+                // Layer 2: Secondary Flow (Counter-rotating)
                 Circle()
                     .fill(
                         AngularGradient(
@@ -95,32 +100,42 @@ struct VoiceOrbView: View {
                                 Color(red: 0.2, green: 0.5, blue: 0.95)
                             ]),
                             center: .center,
-                            startAngle: .degrees(-rotation * 0.7),
-                            endAngle: .degrees(-rotation * 0.7 + 360)
+                            startAngle: .degrees(rotation2),
+                            endAngle: .degrees(rotation2 + 360)
                         )
                     )
-                    .scaleEffect(0.65 + activeLevel * 0.15)
-                    .blur(radius: 10)
-                    .opacity(0.5)
+                    .scaleEffect(isConnected ? (0.75 + activeLevel * 0.25) : 0.65)
+                    .rotationEffect(.degrees(90))
+                    .offset(x: isConnected ? -wobble2 : 0, y: isConnected ? -wobble1 : 0)
+                    .opacity(isConnected ? 0.7 : 0.2)
+                    .blur(radius: isConnected ? 8 : 12)
+                    .grayscale(isConnected ? 0 : 0.8)
                 
-                // Core glow
+                // Layer 3: Core Glow (Pulse)
                 Circle()
                     .fill(
                         RadialGradient(
                             colors: [
-                                Color(red: 0.6, green: 0.8, blue: 1.0).opacity(0.8),
-                                Color(red: 0.3, green: 0.6, blue: 1.0).opacity(0.4),
+                                Color(red: 0.6, green: 0.8, blue: 1.0).opacity(isConnected ? 0.9 : 0.3),
+                                Color(red: 0.3, green: 0.6, blue: 1.0).opacity(isConnected ? 0.5 : 0.1),
                                 Color.clear
                             ],
                             center: .center,
                             startRadius: 0,
-                            endRadius: 60
+                            endRadius: isConnected ? 70 : 50
                         )
                     )
-                    .scaleEffect(0.5 + activeLevel * 0.3)
+                    .scaleEffect(isConnected ? (0.6 + activeLevel * 0.4) : (0.5 * breatheScale))
                     .blur(radius: 5)
-                
-                // Glass highlight
+            }
+            // Smoothly transition the entire liquid core
+            .animation(.spring(response: 0.5, dampingFraction: 0.8), value: isConnected)
+            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: activeLevel)
+            
+            // MARK: - Glass Highlights (Overlay)
+            // Static reflections to sell the glass effect
+            Group {
+                // Top-left shine
                 Circle()
                     .fill(
                         RadialGradient(
@@ -135,7 +150,7 @@ struct VoiceOrbView: View {
                         )
                     )
                 
-                // Glass rim highlight
+                // Bottom-right rim light
                 Circle()
                     .strokeBorder(
                         LinearGradient(
@@ -149,104 +164,52 @@ struct VoiceOrbView: View {
                         ),
                         lineWidth: 2
                     )
-                    .scaleEffect(0.95)
-                
-                // Mystical Thought Text
-                if !currentThought.isEmpty {
-                    Text(firstLineOfThought)
-                        .font(.system(size: 14, weight: .light, design: .serif))
-                        .foregroundColor(.white.opacity(0.9))
-                        .multilineTextAlignment(.center)
-                        .padding(20)
-                        .shadow(color: .white.opacity(0.6), radius: 4, x: 0, y: 0)
-                        .transition(.opacity.animation(.easeInOut(duration: 0.5)))
-                }
-                
-            } else {
-                // Simple static orb when not connected
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.4, green: 0.7, blue: 1.0).opacity(0.3),
-                                Color(red: 0.2, green: 0.5, blue: 0.95).opacity(0.3),
-                                Color(red: 0.1, green: 0.3, blue: 0.85).opacity(0.3)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .shadow(color: Color.blue.opacity(0.1), radius: 20)
-                
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [
-                                Color.white.opacity(0.3),
-                                Color.white.opacity(0.15),
-                                Color.clear
-                            ],
-                            center: .init(x: 0.4, y: 0.3),
-                            startRadius: 0,
-                            endRadius: 100
-                        )
-                    )
+                    .scaleEffect(0.96)
+            }
+            
+            // MARK: - Thought Text Overlay
+            if !currentThought.isEmpty && isConnected {
+                Text(firstLineOfThought)
+                    .font(.system(size: 14, weight: .light, design: .serif))
+                    .foregroundColor(.white.opacity(0.9))
+                    .multilineTextAlignment(.center)
+                    .padding(20)
+                    .shadow(color: .black.opacity(0.5), radius: 2, x: 0, y: 1)
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)).animation(.easeInOut(duration: 0.3)))
+                    .id("thought-\(firstLineOfThought)") // Force transition on text change
             }
         }
-        .scaleEffect(1.0 + (isConnected ? activeLevel * 0.1 : 0))
-        .animation(.easeOut(duration: 0.1), value: activeLevel)
+        // Breathing animation (idling)
+        .onAppear {
+            startAmbientAnimations()
+        }
         .onChange(of: isConnected) { connected in
-            if connected {
-                startAnimations()
-            } else {
-                stopAnimations()
-            }
-        }
-        .onChange(of: isModelSpeaking) {
-            if isModelSpeaking && isConnected {
-                if !isAnimating {
-                    startAnimations()
-                }
-            }
-        }
-        .onChange(of: inputLevel) {
-            if inputLevel > 0.05 && isConnected && !isModelSpeaking {
-                if !isAnimating {
-                    startAnimations()
-                }
-            }
+            // When connection status changes, we don't need to restart animations
+            // because they run continuously, but we might want to adjust speeds?
+            // For now, the visual properties adapt via conditional modifiers.
         }
     }
     
-    private func startAnimations() {
-        guard !isAnimating else { return }
-        isAnimating = true
-        print("Starting orb animations")
+    private func startAmbientAnimations() {
+        // Continuous Rotation
+        withAnimation(.linear(duration: 10).repeatForever(autoreverses: false)) {
+            rotation1 = 360
+        }
+        withAnimation(.linear(duration: 15).repeatForever(autoreverses: false)) {
+            rotation2 = -360
+        }
         
-        withAnimation(.linear(duration: 8).repeatForever(autoreverses: false)) {
-            rotation = 360
+        // Gentle Breathing (for idle state)
+        withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) {
+            breatheScale = 1.1
         }
-        withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
-            pulseScale = 1.1
-        }
-        withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: true)) {
-            liquidOffset1 = 20
-        }
-        withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) {
-            liquidOffset2 = -15
-        }
-    }
-    
-    private func stopAnimations() {
-        guard isAnimating else { return }
-        isAnimating = false
-        print("Stopping orb animations")
         
-        withAnimation(.easeOut(duration: 0.5)) {
-            rotation = 0
-            pulseScale = 1.0
-            liquidOffset1 = 0
-            liquidOffset2 = 0
+        // Organic Wobble (always active but only visible via offset conditional)
+        withAnimation(.easeInOut(duration: 2.5).repeatForever(autoreverses: true)) {
+            wobble1 = 3
+        }
+        withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) {
+            wobble2 = 3
         }
     }
 }

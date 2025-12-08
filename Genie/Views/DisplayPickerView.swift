@@ -9,7 +9,6 @@ import SwiftUI
 import ScreenCaptureKit
 
 struct DisplayPickerView: View {
-    
     @ObservedObject var viewModel: VoiceChatViewModel
     @Binding var isPresented: Bool
     

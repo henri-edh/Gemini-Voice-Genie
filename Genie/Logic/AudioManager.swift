@@ -28,7 +28,13 @@ final class AudioManager: ObservableObject {
     @Published private(set) var isPlaying = false
     
     /// Whether the microphone is muted
-    @Published var isMuted = false
+    @Published var isMuted = false {
+        didSet {
+            stateLock.lock()
+            _isMutedAtomic = isMuted
+            stateLock.unlock()
+        }
+    }
     
     // MARK: - Callbacks
     
@@ -50,6 +56,10 @@ final class AudioManager: ObservableObject {
     private var audioBufferQueue: [Data] = []
     private var isSchedulingBuffers = false
     private let bufferLock = NSLock()
+    
+    // Thread-safe state
+    private let stateLock = NSLock()
+    private var _isMutedAtomic = false
     
     // Audio accumulator for batching sends
     private var audioAccumulator = Data()
@@ -241,8 +251,8 @@ final class AudioManager: ObservableObject {
     /// Stop audio playback
     func stopPlayback() {
         clearPlaybackQueue()
-        playbackEngine?.stop()
         playbackEngine?.mainMixerNode.removeTap(onBus: 0)
+        playbackEngine?.stop()
         playbackEngine = nil
         playerNode = nil
     }

@@ -51,7 +51,8 @@ final class VoiceChatViewModel: ObservableObject {
     // Client-side VAD state
     private var isClientSideVADActive = false
     private var lastSpeechTime = Date()
-    private let speechThreshold: Float = 0.2 // 20% input level
+    private let speechThreshold: Float = 0.3 // 30% input level
+    private let bargeInFactor: Float = 0.8 // Scale output level to increase threshold during playback
     private let silenceDuration: TimeInterval = 1.0 // 1 second of silence to end turn
     
     var isConnected: Bool {
@@ -304,11 +305,11 @@ final class VoiceChatViewModel: ObservableObject {
         // Only run if connected (server-side VAD is always disabled now)
         guard isConnected else { return }
         
-        // Gate VAD with output level to prevent echo self-interruption
-        // Since we don't have AEC, we must ignore input when the AI is speaking loudly
-        if outputLevel > 0.125 { return }
+        // Dynamic thresholding for barge-in
+        // Increase threshold when AI is speaking to avoid self-interruption from echo
+        let effectiveThreshold = speechThreshold + (outputLevel * bargeInFactor)
         
-        if level > speechThreshold {
+        if level > effectiveThreshold {
             lastSpeechTime = Date()
             
             if !isClientSideVADActive {
