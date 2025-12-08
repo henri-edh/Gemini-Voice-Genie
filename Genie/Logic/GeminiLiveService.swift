@@ -19,11 +19,19 @@ struct GeminiSessionConfig: Encodable {
     let outputAudioTranscription: AudioTranscriptionConfig?
     let inputAudioTranscription: AudioTranscriptionConfig?
     let tools: [Tool]?
+    let contextWindowCompression: ContextWindowCompressionConfig?
+    let proactivity: ProactivityConfig?
     
     struct GenerationConfig: Encodable {
         let responseModalities: [String]
         let speechConfig: SpeechConfig?
         let thinkingConfig: ThinkingConfig?
+        let mediaResolution: String?
+        let enableAffectiveDialog: Bool?
+    }
+    
+    struct ProactivityConfig: Encodable {
+        let proactiveAudio: Bool
     }
     
     struct ThinkingConfig: Encodable {
@@ -53,7 +61,6 @@ struct GeminiSessionConfig: Encodable {
     
     struct RealtimeInputConfig: Encodable {
         let automaticActivityDetection: AutomaticActivityDetection?
-        let mediaResolution: String?
         
         struct AutomaticActivityDetection: Encodable {
             let disabled: Bool?
@@ -68,6 +75,12 @@ struct GeminiSessionConfig: Encodable {
         let googleSearch: GoogleSearch?
         
         struct GoogleSearch: Encodable {}
+    }
+    
+    struct ContextWindowCompressionConfig: Encodable {
+        let slidingWindow: SlidingWindow
+        
+        struct SlidingWindow: Encodable {}
     }
 }
 
@@ -226,7 +239,7 @@ final class GeminiLiveService: NSObject, ObservableObject {
         "gemini-2.5-flash-native-audio-preview-09-2025"
     ]
     private var model = "gemini-2.5-flash-native-audio-preview-09-2025"
-    private let apiVersion = "v1beta"
+    private let apiVersion = "v1alpha"
     
     // Connection continuation for async/await
     private var connectionContinuation: CheckedContinuation<Void, Error>?
@@ -253,7 +266,7 @@ final class GeminiLiveService: NSObject, ObservableObject {
     }
     
     /// Connect to the Gemini Live API
-    func connect(systemPrompt: String? = nil, voiceName: String = "Kore", mediaResolution: String? = nil, enableWebSearch: Bool = false, thinkingBudget: Int = 0) async throws {
+    func connect(systemPrompt: String? = nil, voiceName: String = "Kore", mediaResolution: String? = nil, enableWebSearch: Bool = false, thinkingBudget: Int = 0, enableAffectiveDialog: Bool = false, enableProactiveAudio: Bool = false) async throws {
         guard !apiKey.isEmpty else {
             throw GeminiError.missingAPIKey
         }
@@ -312,7 +325,9 @@ final class GeminiLiveService: NSObject, ObservableObject {
                 thinkingConfig: thinkingBudget > 0 ? GeminiSessionConfig.ThinkingConfig(
                     thinkingBudget: thinkingBudget,
                     includeThoughts: true
-                ) : nil
+                ) : nil,
+                mediaResolution: mediaResolution == "MEDIA_RESOLUTION_UNSPECIFIED" ? nil : mediaResolution,
+                enableAffectiveDialog: enableAffectiveDialog
             ),
             systemInstruction: systemPrompt.map { prompt in
                 GeminiSessionConfig.SystemInstruction(
@@ -322,12 +337,15 @@ final class GeminiLiveService: NSObject, ObservableObject {
             realtimeInputConfig: GeminiSessionConfig.RealtimeInputConfig(
                 automaticActivityDetection: GeminiSessionConfig.RealtimeInputConfig.AutomaticActivityDetection(
                     disabled: true
-                ),
-                mediaResolution: mediaResolution == "MEDIA_RESOLUTION_UNSPECIFIED" ? nil : mediaResolution
+                )
             ),
             outputAudioTranscription: GeminiSessionConfig.AudioTranscriptionConfig(),
             inputAudioTranscription: GeminiSessionConfig.AudioTranscriptionConfig(),
-            tools: tools
+            tools: tools,
+            contextWindowCompression: GeminiSessionConfig.ContextWindowCompressionConfig(
+                slidingWindow: GeminiSessionConfig.ContextWindowCompressionConfig.SlidingWindow()
+            ),
+            proactivity: enableProactiveAudio ? GeminiSessionConfig.ProactivityConfig(proactiveAudio: true) : nil
         )
         
         print("Sending setup for model: models/\(model)")
@@ -515,6 +533,7 @@ final class GeminiLiveService: NSObject, ObservableObject {
     
     private func sendJSON<T: Encodable>(_ message: T) async throws {
         let encoder = JSONEncoder()
+        encoder.keyEncodingStrategy = .convertToSnakeCase
         let data = try encoder.encode(message)
         
         guard let jsonString = String(data: data, encoding: .utf8) else {

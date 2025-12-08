@@ -27,6 +27,8 @@ final class VoiceChatViewModel: ObservableObject {
     @AppStorage("system_prompt") var systemPrompt: String = ""
     @AppStorage("media_resolution") var mediaResolution: String = "MEDIA_RESOLUTION_UNSPECIFIED"
     @AppStorage("thinking_budget") var thinkingBudget: Int = 0
+    @AppStorage("enable_affective_dialog") var enableAffectiveDialog: Bool = false
+    @AppStorage("enable_proactive_audio") var enableProactiveAudio: Bool = false
     
     // MARK: - State
     
@@ -225,7 +227,7 @@ final class VoiceChatViewModel: ObservableObject {
             geminiService.configure(apiKey: apiKey, model: selectedModel)
             
             let finalSystemPrompt = systemPrompt.isEmpty
-            ? "You are a helpful AI assistant. You must detect the language of the user's speech and respond in the same language. If the user speaks Arabic, respond in Arabic. If they speak English, respond in English."
+            ? "You are Genie, a helpful AI assistant. You must detect the language of the user's speech and respond in the same language. If they speak English, respond in English."
             : systemPrompt
             
             try await geminiService.connect(
@@ -233,7 +235,9 @@ final class VoiceChatViewModel: ObservableObject {
                 voiceName: selectedVoice,
                 mediaResolution: mediaResolution,
                 enableWebSearch: isWebSearchEnabled,
-                thinkingBudget: thinkingBudget
+                thinkingBudget: thinkingBudget,
+                enableAffectiveDialog: enableAffectiveDialog,
+                enableProactiveAudio: enableProactiveAudio
             )
             
             try await audioManager.startCapture()

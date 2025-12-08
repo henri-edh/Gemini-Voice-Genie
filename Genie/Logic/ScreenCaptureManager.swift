@@ -34,9 +34,27 @@ class ScreenCaptureManager: NSObject, ObservableObject {
     func getDisplayPreview(for display: SCDisplay) async -> NSImage? {
         let filter = SCContentFilter(display: display, excludingApplications: [], exceptingWindows: [])
         let config = SCStreamConfiguration()
-        // Use a reasonable thumbnail resolution
-        config.width = 960
-        config.height = 540
+        
+        // Calculate dimensions maintaining aspect ratio
+        // Use a reasonable thumbnail size (max dimension 960)
+        let maxDimension = 960.0
+        let aspectRatio = Double(display.width) / Double(display.height)
+        
+        var width: Int
+        var height: Int
+        
+        if display.width >= display.height {
+            width = Int(maxDimension)
+            height = Int(maxDimension / aspectRatio)
+        } else {
+            height = Int(maxDimension)
+            width = Int(maxDimension * aspectRatio)
+        }
+        
+        // Ensure dimensions are even numbers (required by ScreenCaptureKit)
+        config.width = width & ~1
+        config.height = height & ~1
+        
         config.showsCursor = false
         
         do {
@@ -71,8 +89,26 @@ class ScreenCaptureManager: NSObject, ObservableObject {
             let filter = SCContentFilter(display: selectedDisplay, excludingApplications: excludedApps, exceptingWindows: [])
             
             let config = SCStreamConfiguration()
-            config.width = 1920 // Reasonable resolution for AI analysis
-            config.height = 1080
+            
+            // Calculate dimensions maintaining aspect ratio
+            let maxDimension = 1920.0
+            let aspectRatio = Double(selectedDisplay.width) / Double(selectedDisplay.height)
+            
+            var width: Int
+            var height: Int
+            
+            if selectedDisplay.width >= selectedDisplay.height {
+                width = Int(maxDimension)
+                height = Int(maxDimension / aspectRatio)
+            } else {
+                height = Int(maxDimension)
+                width = Int(maxDimension * aspectRatio)
+            }
+            
+            // Ensure dimensions are even numbers
+            config.width = width & ~1
+            config.height = height & ~1
+            
             config.minimumFrameInterval = CMTime(value: 1, timescale: 1) // 1 FPS
             config.queueDepth = 5
             

@@ -49,10 +49,13 @@ struct ContentView: View {
             // Control buttons
             HStack(spacing: 25) {
                 if viewModel.isConnected {
-                    microphoneButton
-                    screenShareButton
-                    endCallButton
-                    Spacer()
+                    Group {
+                        microphoneButton
+                        screenShareButton
+                        endCallButton
+                        Spacer()
+                    }
+                    .glassEffect()
                 } else {
                     Group {
                         Spacer()
@@ -61,6 +64,7 @@ struct ContentView: View {
                         settingsButton
                         Spacer()
                     }
+                    .glassEffect()
                     .padding(.bottom, 10)
                 }
             }
@@ -146,7 +150,6 @@ struct ContentView: View {
                 Circle()
                     .fill(viewModel.isScreenSharing ? Color.blue : Color.black)
                     .frame(width: 48, height: 48)
-                
                 Image(systemName: viewModel.isScreenSharing ? "rectangle.on.rectangle.fill" : "rectangle.dashed.badge.record")
                     .font(.system(size: 18, weight: .medium))
                     .foregroundColor(.white)
@@ -185,7 +188,6 @@ struct ContentView: View {
                 Circle()
                     .fill(Color(red: 0.2, green: 0.78, blue: 0.35))
                     .frame(width: 64, height: 64)
-                
                 Image(systemName: "phone.fill")
                     .font(.system(size: 28, weight: .medium))
                     .foregroundColor(.white)

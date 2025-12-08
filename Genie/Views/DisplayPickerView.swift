@@ -17,7 +17,8 @@ struct DisplayPickerView: View {
     var body: some View {
         ScrollView {
             LazyVGrid(columns: columns, spacing: 20) {
-                ForEach(viewModel.availableDisplays, id: \.displayID) { display in
+                ForEach(viewModel.availableDisplays, id: \.displayID) { displayObj in
+                    let display = displayObj as! SCDisplay
                     Button {
                         Task {
                             if viewModel.isConnected {
@@ -43,6 +44,7 @@ struct DisplayPickerView: View {
                                 Rectangle()
                                     .fill(Color.gray.opacity(0.2))
                                     .frame(height: 100)
+                                    .aspectRatio(1.6, contentMode: .fit)
                                     .cornerRadius(8)
                             }
                             
