@@ -22,6 +22,7 @@ struct TranscriptionView: View {
                     .frame(width: geometry.size.width)
                     .frame(minHeight: geometry.size.height)
                     .minimumScaleFactor(0.75)
+                    .textSelection(.enabled)
             }
             .mask(
                 LinearGradient(
