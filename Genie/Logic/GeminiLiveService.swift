@@ -73,8 +73,27 @@ struct GeminiSessionConfig: Encodable {
     
     struct Tool: Encodable {
         let googleSearch: GoogleSearch?
+        let functionDeclarations: [FunctionDeclaration]?
         
         struct GoogleSearch: Encodable {}
+        
+        struct FunctionDeclaration: Encodable {
+            let name: String
+            let description: String
+            let parameters: Parameters?
+            let behavior: String?
+            
+            struct Parameters: Encodable {
+                let type: String
+                let properties: [String: Property]
+                let required: [String]?
+                
+                struct Property: Encodable {
+                    let type: String
+                    let description: String
+                }
+            }
+        }
     }
     
     struct ContextWindowCompressionConfig: Encodable {
@@ -129,6 +148,32 @@ struct ClientContentMessage: Encodable {
             
             struct Part: Encodable {
                 let text: String?
+            }
+        }
+    }
+}
+
+/// Tool response message
+struct ToolResponseMessage: Encodable {
+    let toolResponse: ToolResponse
+    
+    struct ToolResponse: Encodable {
+        let functionResponses: [FunctionResponse]
+        
+        struct FunctionResponse: Encodable {
+            let id: String
+            let name: String
+            let response: Response
+            
+            struct Response: Encodable {
+                let result: String
+                let citations: [Citation]?
+                let scheduling: String?
+                
+                struct Citation: Encodable {
+                    let url: String
+                    let title: String?
+                }
             }
         }
     }
@@ -234,6 +279,13 @@ final class GeminiLiveService: NSObject, ObservableObject {
     private var apiKey: String = ""
     private var isReceiving = false
     
+    // xAI search integration
+    private let xaiService = XAISearchService()
+    private var searchProvider: String = "gemini"
+    private var xaiApiKey: String = ""
+    private var xaiNonBlocking: Bool = false
+    private var xaiResponseScheduling: String = "INTERRUPT"
+    
     // Available models - can be set via configure()
     static let availableModels = [
         "gemini-2.5-flash-native-audio-preview-09-2025"
@@ -266,10 +318,30 @@ final class GeminiLiveService: NSObject, ObservableObject {
     }
     
     /// Connect to the Gemini Live API
-    func connect(systemPrompt: String? = nil, voiceName: String = "Kore", mediaResolution: String? = nil, enableWebSearch: Bool = false, thinkingBudget: Int = 0, enableAffectiveDialog: Bool = false, enableProactiveAudio: Bool = false) async throws {
+    func connect(
+        systemPrompt: String? = nil,
+        voiceName: String = "Kore",
+        mediaResolution: String? = nil,
+        enableWebSearch: Bool = false,
+        thinkingBudget: Int = 0,
+        enableAffectiveDialog: Bool = false,
+        enableProactiveAudio: Bool = false,
+        searchProvider: String = "gemini",
+        xaiApiKey: String = "",
+        xaiEnableWebSearch: Bool = true,
+        xaiEnableXSearch: Bool = false,
+        xaiNonBlocking: Bool = false,
+        xaiResponseScheduling: String = "INTERRUPT"
+    ) async throws {
         guard !apiKey.isEmpty else {
             throw GeminiError.missingAPIKey
         }
+        
+        // Store xAI settings
+        self.searchProvider = searchProvider
+        self.xaiApiKey = xaiApiKey
+        self.xaiNonBlocking = xaiNonBlocking
+        self.xaiResponseScheduling = xaiResponseScheduling
         
         connectionState = .connecting
         totalTokenCount = 0
@@ -305,9 +377,61 @@ final class GeminiLiveService: NSObject, ObservableObject {
         
         print("WebSocket connection established, sending setup...")
         
+        // Configure tools based on search provider
         var tools: [GeminiSessionConfig.Tool]? = nil
+        
         if enableWebSearch {
-            tools = [GeminiSessionConfig.Tool(googleSearch: GeminiSessionConfig.Tool.GoogleSearch())]
+            if searchProvider == "gemini" {
+                // Use Gemini's built-in Google Search
+                tools = [GeminiSessionConfig.Tool(googleSearch: GeminiSessionConfig.Tool.GoogleSearch(), functionDeclarations: nil)]
+            } else if searchProvider == "xai" {
+                // Use xAI agentic search via function calling
+                var functionDeclarations: [GeminiSessionConfig.Tool.FunctionDeclaration] = []
+                
+                let behavior = xaiNonBlocking ? "NON_BLOCKING" : nil
+                
+                if xaiEnableWebSearch {
+                    let webSearchFunc = GeminiSessionConfig.Tool.FunctionDeclaration(
+                        name: "web_search",
+                        description: "Search the web for current information, news, and facts.",
+                        parameters: GeminiSessionConfig.Tool.FunctionDeclaration.Parameters(
+                            type: "object",
+                            properties: [
+                                "query": GeminiSessionConfig.Tool.FunctionDeclaration.Parameters.Property(
+                                    type: "string",
+                                    description: "The search query"
+                                )
+                            ],
+                            required: ["query"]
+                        ),
+                        behavior: behavior
+                    )
+                    functionDeclarations.append(webSearchFunc)
+                }
+                
+                if xaiEnableXSearch {
+                    let xSearchFunc = GeminiSessionConfig.Tool.FunctionDeclaration(
+                        name: "x_search",
+                        description: "Search X (Twitter) for recent posts, trends, and social media discussions.",
+                        parameters: GeminiSessionConfig.Tool.FunctionDeclaration.Parameters(
+                            type: "object",
+                            properties: [
+                                "query": GeminiSessionConfig.Tool.FunctionDeclaration.Parameters.Property(
+                                    type: "string",
+                                    description: "The search query"
+                                )
+                            ],
+                            required: ["query"]
+                        ),
+                        behavior: behavior
+                    )
+                    functionDeclarations.append(xSearchFunc)
+                }
+                
+                if !functionDeclarations.isEmpty {
+                    tools = [GeminiSessionConfig.Tool(googleSearch: nil, functionDeclarations: functionDeclarations)]
+                }
+            }
         }
         
         // Send setup message
@@ -529,6 +653,35 @@ final class GeminiLiveService: NSObject, ObservableObject {
         try await sendJSON(message)
     }
     
+    /// Send tool response (for function calling)
+    func sendToolResponse(
+        functionCallId: String,
+        functionName: String,
+        result: String,
+        citations: [ToolResponseMessage.ToolResponse.FunctionResponse.Response.Citation]? = nil,
+        scheduling: String? = nil
+    ) async throws {
+        guard connectionState == .connected else { return }
+        
+        let message = ToolResponseMessage(
+            toolResponse: ToolResponseMessage.ToolResponse(
+                functionResponses: [
+                    ToolResponseMessage.ToolResponse.FunctionResponse(
+                        id: functionCallId,
+                        name: functionName,
+                        response: ToolResponseMessage.ToolResponse.FunctionResponse.Response(
+                            result: result,
+                            citations: citations,
+                            scheduling: scheduling
+                        )
+                    )
+                ]
+            )
+        )
+        
+        try await sendJSON(message)
+    }
+    
     // MARK: - Private Methods
     
     private func sendJSON<T: Encodable>(_ message: T) async throws {
@@ -668,10 +821,102 @@ final class GeminiLiveService: NSObject, ObservableObject {
                    let total = usage.totalTokenCount {
                     self.totalTokenCount = total
                 }
+                
+                // Handle tool calls
+                if let toolCall = serverMessage.toolCall {
+                    Task {
+                        await self.handleToolCall(toolCall)
+                    }
+                }
             }
         } catch {
             print("Failed to parse server message: \(error)")
             print("Raw message: \(jsonString.prefix(500))")
+        }
+    }
+    
+    private func handleToolCall(_ toolCall: ServerMessage.ToolCall) async {
+        guard searchProvider == "xai" else {
+            print("Received tool call but xAI search is not enabled")
+            return
+        }
+        
+        guard let functionCalls = toolCall.functionCalls else {
+            print("Tool call received but no function calls found")
+            return
+        }
+        
+        for functionCall in functionCalls {
+            guard let id = functionCall.id,
+                  let name = functionCall.name else {
+                print("Function call missing id or name")
+                continue
+            }
+            
+            // Extract query from args
+            guard let args = functionCall.args,
+                  let query = args["query"] else {
+                print("Function call missing query argument")
+                continue
+            }
+            
+            print("Handling tool call: \(name) with query: \(query)")
+            
+            do {
+                let result: SearchResult
+                
+                switch name {
+                    case "web_search":
+                        result = try await xaiService.performWebSearch(
+                            query: query,
+                            apiKey: xaiApiKey
+                        )
+                        
+                    case "x_search":
+                        result = try await xaiService.performXSearch(
+                            query: query,
+                            apiKey: xaiApiKey
+                        )
+                        
+                    default:
+                        print("Unknown function: \(name)")
+                        continue
+                }
+                
+                // Convert citations to the message format
+                let citations = result.citations.map { citation in
+                    ToolResponseMessage.ToolResponse.FunctionResponse.Response.Citation(
+                        url: citation.url,
+                        title: citation.title
+                    )
+                }
+                
+                // Determine scheduling for non-blocking calls
+                let scheduling = xaiNonBlocking ? xaiResponseScheduling : nil
+                
+                // Send the result back to Gemini
+                try await sendToolResponse(
+                    functionCallId: id,
+                    functionName: name,
+                    result: result.content,
+                    citations: citations,
+                    scheduling: scheduling
+                )
+                
+                print("Tool response sent successfully")
+                
+            } catch {
+                print("Error handling tool call: \(error.localizedDescription)")
+                
+                // Send error response
+                let scheduling = xaiNonBlocking ? xaiResponseScheduling : nil
+                try? await sendToolResponse(
+                    functionCallId: id,
+                    functionName: name,
+                    result: "Error performing search: \(error.localizedDescription)",
+                    scheduling: scheduling
+                )
+            }
         }
     }
 }

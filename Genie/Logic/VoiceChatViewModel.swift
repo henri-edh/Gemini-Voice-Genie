@@ -30,6 +30,15 @@ final class VoiceChatViewModel: ObservableObject {
     @AppStorage("enable_affective_dialog") var enableAffectiveDialog: Bool = false
     @AppStorage("enable_proactive_audio") var enableProactiveAudio: Bool = false
     
+    // Search settings
+    @AppStorage("search_provider") var searchProvider: String = "gemini"
+    @AppStorage("xai_api_key") var xaiApiKey: String = ""
+    @AppStorage("xai_integration_mode") var xaiIntegrationMode: String = "function_calling"
+    @AppStorage("xai_enable_web_search") var xaiEnableWebSearch: Bool = true
+    @AppStorage("xai_enable_x_search") var xaiEnableXSearch: Bool = false
+    @AppStorage("xai_non_blocking") var xaiNonBlocking: Bool = false
+    @AppStorage("xai_response_scheduling") var xaiResponseScheduling: String = "INTERRUPT"
+    
     // MARK: - State
     
     @Published var showError = false
@@ -227,7 +236,7 @@ final class VoiceChatViewModel: ObservableObject {
             geminiService.configure(apiKey: apiKey, model: selectedModel)
             
             let finalSystemPrompt = systemPrompt.isEmpty
-            ? "You are Genie, a helpful AI assistant. You must detect the language of the user's speech and respond in the same language. If they speak English, respond in English."
+            ? "You are a helpful and compliant AI assistant."
             : systemPrompt
             
             try await geminiService.connect(
@@ -237,7 +246,13 @@ final class VoiceChatViewModel: ObservableObject {
                 enableWebSearch: isWebSearchEnabled,
                 thinkingBudget: thinkingBudget,
                 enableAffectiveDialog: enableAffectiveDialog,
-                enableProactiveAudio: enableProactiveAudio
+                enableProactiveAudio: enableProactiveAudio,
+                searchProvider: searchProvider,
+                xaiApiKey: xaiApiKey,
+                xaiEnableWebSearch: xaiEnableWebSearch,
+                xaiEnableXSearch: xaiEnableXSearch,
+                xaiNonBlocking: xaiNonBlocking,
+                xaiResponseScheduling: xaiResponseScheduling
             )
             
             try await audioManager.startCapture()

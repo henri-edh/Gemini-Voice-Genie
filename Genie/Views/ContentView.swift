@@ -50,8 +50,10 @@ struct ContentView: View {
             HStack(spacing: 25) {
                 if viewModel.isConnected {
                     Group {
+                        Spacer()
                         microphoneButton
                         screenShareButton
+                        Spacer()
                         endCallButton
                         Spacer()
                     }

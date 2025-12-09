@@ -17,6 +17,15 @@ struct SettingsView: View {
     @AppStorage("enable_affective_dialog") private var enableAffectiveDialog: Bool = false
     @AppStorage("enable_proactive_audio") private var enableProactiveAudio: Bool = false
     
+    // Search settings
+    @AppStorage("search_provider") private var searchProvider: String = "gemini"
+    @AppStorage("xai_api_key") private var xaiApiKey: String = ""
+    @AppStorage("xai_integration_mode") private var xaiIntegrationMode: String = "function_calling"
+    @AppStorage("xai_enable_web_search") private var xaiEnableWebSearch: Bool = true
+    @AppStorage("xai_enable_x_search") private var xaiEnableXSearch: Bool = false
+    @AppStorage("xai_non_blocking") private var xaiNonBlocking: Bool = false
+    @AppStorage("xai_response_scheduling") private var xaiResponseScheduling: String = "INTERRUPT"
+    
     private let availableVoices = [
         "Zephyr", "Puck", "Charon", "Kore", "Fenrir", "Leda", "Orus", "Aoede", "Callirrhoe",
         "Autonoe", "Enceladus", "Iapetus", "Umbriel", "Algieba", "Despina", "Erinome", "Algenib",
@@ -35,27 +44,49 @@ struct SettingsView: View {
         ("MEDIA_RESOLUTION_HIGH", "High")
     ]
     
+    private let searchProviderOptions = [
+        ("gemini", "Gemini Google Search"),
+        ("xai", "xAI Agentic Search")
+    ]
+    
+    private let integrationModeOptions = [
+        ("function_calling", "Function Calling"),
+        ("preprocessing", "Preprocessing"),
+        ("hybrid", "Hybrid Interactive")
+    ]
+    
+    private let responseSchedulingOptions = [
+        ("INTERRUPT", "Interrupt"),
+        ("WHEN_IDLE", "When Idle"),
+        ("SILENT", "Silent")
+    ]
+    
     var body: some View {
         TabView {
-            GeneralSettingsView
+            generalSettingsView
                 .tabItem {
                     Label("General", systemImage: "gear")
                 }
             
-            VoiceSettingsView
+            voiceSettingsView
                 .tabItem {
                     Label("Voice", systemImage: "waveform")
                 }
             
-            SystemSettingsView
+            searchSettingsView
+                .tabItem {
+                    Label("Search", systemImage: "magnifyingglass")
+                }
+            
+            systemSettingsView
                 .tabItem {
                     Label("System", systemImage: "text.bubble")
                 }
         }
-        .frame(width: 500, height: 300)
+        .frame(width: 500, height: 400)
     }
     
-    private var GeneralSettingsView: some View {
+    private var generalSettingsView: some View {
         Form {
             Section {
                 SecureField("API Key", text: $apiKey)
@@ -72,7 +103,7 @@ struct SettingsView: View {
         .padding()
     }
     
-    private var VoiceSettingsView: some View {
+    private var voiceSettingsView: some View {
         Form {
             Section {
                 Picker("Model", selection: $selectedModel) {
@@ -103,7 +134,99 @@ struct SettingsView: View {
         .padding()
     }
     
-    private var SystemSettingsView: some View {
+    private var searchSettingsView: some View {
+        Form {
+            Section {
+                Picker("Search Provider", selection: $searchProvider) {
+                    ForEach(searchProviderOptions, id: \.0) { option in
+                        Text(option.1).tag(option.0)
+                    }
+                }
+            } header: {
+                Text("Provider")
+            } footer: {
+                Text("Choose between Gemini's built-in Google Search or xAI's agentic search")
+            }
+            
+            if searchProvider == "xai" {
+                Section {
+                    SecureField("xAI API Key", text: $xaiApiKey)
+                        .textFieldStyle(.roundedBorder)
+                    
+                    Text("Get your API key from [xAI Console](https://console.x.ai)")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                } header: {
+                    Text("xAI API")
+                }
+                
+                Section {
+                    Picker("Integration Mode", selection: $xaiIntegrationMode) {
+                        ForEach(integrationModeOptions, id: \.0) { option in
+                            Text(option.1).tag(option.0)
+                        }
+                    }
+                    
+                    Toggle("Enable Web Search", isOn: $xaiEnableWebSearch)
+                    Toggle("Enable X Search", isOn: $xaiEnableXSearch)
+                } header: {
+                    Text("xAI Configuration")
+                } footer: {
+                    Text(integrationModeDescription)
+                }
+                
+                Section {
+                    Toggle("Non-Blocking Function Calls", isOn: $xaiNonBlocking)
+                    
+                    if xaiNonBlocking {
+                        Picker("Response Scheduling", selection: $xaiResponseScheduling) {
+                            ForEach(responseSchedulingOptions, id: \.0) { option in
+                                Text(option.1).tag(option.0)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Function Behavior")
+                } footer: {
+                    Text(nonBlockingDescription)
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .padding()
+    }
+    
+    private var integrationModeDescription: String {
+        switch xaiIntegrationMode {
+            case "function_calling":
+                return "Gemini calls xAI as a tool when search is needed"
+            case "preprocessing":
+                return "Search is performed before sending to Gemini"
+            case "hybrid":
+                return "Pause/resume Gemini generation for search"
+            default:
+                return ""
+        }
+    }
+    
+    private var nonBlockingDescription: String {
+        if xaiNonBlocking {
+            switch xaiResponseScheduling {
+                case "INTERRUPT":
+                    return "Non-blocking: Gemini continues speaking while search runs. Results interrupt current response."
+                case "WHEN_IDLE":
+                    return "Non-blocking: Gemini continues speaking. Results are incorporated when Gemini finishes current thought."
+                case "SILENT":
+                    return "Non-blocking: Gemini continues speaking. Results are used silently in future responses."
+                default:
+                    return ""
+            }
+        } else {
+            return "Blocking: Gemini waits for search results before responding."
+        }
+    }
+    
+    private var systemSettingsView: some View {
         Form {
             Section {
                 TextEditor(text: $systemPrompt)
