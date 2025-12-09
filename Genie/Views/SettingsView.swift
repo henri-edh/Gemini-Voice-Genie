@@ -46,7 +46,8 @@ struct SettingsView: View {
     
     private let searchProviderOptions = [
         ("gemini", "Gemini Google Search"),
-        ("xai", "xAI Agentic Search")
+        ("xai", "xAI Agentic Search"),
+        ("auto", "Auto (Best Tool)")
     ]
     
     private let integrationModeOptions = [
@@ -145,10 +146,10 @@ struct SettingsView: View {
             } header: {
                 Text("Provider")
             } footer: {
-                Text("Choose between Gemini's built-in Google Search or xAI's agentic search")
+                Text("Choose between Gemini's built-in Google Search, xAI's agentic search, or let the model decide")
             }
             
-            if searchProvider == "xai" {
+            if searchProvider == "xai" || searchProvider == "auto" {
                 Section {
                     SecureField("xAI API Key", text: $xaiApiKey)
                         .textFieldStyle(.roundedBorder)

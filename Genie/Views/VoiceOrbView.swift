@@ -183,11 +183,6 @@ struct VoiceOrbView: View {
         .onAppear {
             startAmbientAnimations()
         }
-        .onChange(of: isConnected) { connected in
-            // When connection status changes, we don't need to restart animations
-            // because they run continuously, but we might want to adjust speeds?
-            // For now, the visual properties adapt via conditional modifiers.
-        }
     }
     
     private func startAmbientAnimations() {

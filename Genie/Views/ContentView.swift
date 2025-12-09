@@ -113,11 +113,46 @@ struct ContentView: View {
                     .toggleStyle(.switch)
                 
                 VStack(alignment: .leading) {
-                    Text("Thinking Budget: \(viewModel.thinkingBudget)")
-                    Slider(value: Binding(
-                        get: { Double(viewModel.thinkingBudget) },
-                        set: { viewModel.thinkingBudget = Int($0) }
-                    ), in: 0...4096, step: 128)
+                    Text("Thinking")
+                    
+                    Picker("Mode", selection: Binding(
+                        get: {
+                            if viewModel.thinkingBudget == 0 { return 0 }
+                            if viewModel.thinkingBudget == -1 { return -1 }
+                            return 1
+                        },
+                        set: { newValue in
+                            DispatchQueue.main.async {
+                                if newValue == 0 {
+                                    viewModel.thinkingBudget = 0
+                                } else if newValue == -1 {
+                                    viewModel.thinkingBudget = -1
+                                } else {
+                                    if viewModel.thinkingBudget <= 0 {
+                                        viewModel.thinkingBudget = 2048
+                                    }
+                                }
+                            }
+                        }
+                    )) {
+                        Text("Disabled").tag(0)
+                        Text("Dynamic").tag(-1)
+                        Text("Custom").tag(1)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    
+                    if viewModel.thinkingBudget > 0 {
+                        HStack {
+                            Text("\(viewModel.thinkingBudget)")
+                                .monospacedDigit()
+                                .frame(width: 50, alignment: .leading)
+                            Slider(value: Binding(
+                                get: { Double(viewModel.thinkingBudget) },
+                                set: { viewModel.thinkingBudget = Int($0) }
+                            ), in: 1024...24576, step: 1024)
+                        }
+                    }
                 }
             }
             .padding()
