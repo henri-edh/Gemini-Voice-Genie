@@ -23,7 +23,7 @@ final class VoiceChatViewModel: ObservableObject {
     
     @AppStorage("gemini_api_key") var apiKey: String = ""
     @AppStorage("selected_voice") var selectedVoice: String = "Kore"
-    @AppStorage("selected_model") var selectedModel: String = "gemini-2.5-flash-native-audio-preview-09-2025"
+    @AppStorage("selected_model") var selectedModel: String = "gemini-2.5-flash-native-audio-preview-12-2025"
     @AppStorage("system_prompt") var systemPrompt: String = ""
     @AppStorage("media_resolution") var mediaResolution: String = "MEDIA_RESOLUTION_UNSPECIFIED"
     @AppStorage("thinking_budget") var thinkingBudget: Int = 0

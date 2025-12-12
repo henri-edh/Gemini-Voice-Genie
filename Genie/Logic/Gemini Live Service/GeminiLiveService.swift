@@ -48,9 +48,10 @@ final class GeminiLiveService: NSObject, ObservableObject {
     
     // Available models - can be set via configure()
     static let availableModels = [
-        "gemini-2.5-flash-native-audio-preview-09-2025"
+        "gemini-2.5-flash-native-audio-preview-09-2025",
+        "gemini-2.5-flash-native-audio-preview-12-2025"
     ]
-    var model = "gemini-2.5-flash-native-audio-preview-09-2025"
+    var model = "gemini-2.5-flash-native-audio-preview-12-2025"
     let apiVersion = "v1alpha"
     
     // Connection continuation for async/await

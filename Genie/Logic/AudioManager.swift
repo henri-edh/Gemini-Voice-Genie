@@ -8,6 +8,8 @@
 import Foundation
 import AVFoundation
 import Combine
+import CoreAudio
+import AudioToolbox
 
 /// Manages audio capture from the microphone and playback of AI responses
 @MainActor
@@ -98,6 +100,13 @@ final class AudioManager: ObservableObject {
         if let playerNode = playerNode {
             playbackEngine.attach(playerNode)
             
+            // Configure output device if selected
+            if let selectedOutputID = UserDefaults.standard.string(forKey: "selected_audio_output"),
+               selectedOutputID != "default",
+               !selectedOutputID.isEmpty {
+                try? setOutputDevice(uniqueID: selectedOutputID, on: playbackEngine)
+            }
+            
             // Create output format (24kHz for Gemini output)
             guard let outputFormat = AVAudioFormat(
                 commonFormat: .pcmFormatFloat32,
@@ -139,6 +148,14 @@ final class AudioManager: ObservableObject {
         
         // Setup capture
         let inputNode = captureEngine.inputNode
+        
+        // Configure input device if selected
+        if let selectedInputID = UserDefaults.standard.string(forKey: "selected_audio_input"),
+           selectedInputID != "default",
+           !selectedInputID.isEmpty {
+            try? setInputDevice(uniqueID: selectedInputID, on: inputNode)
+        }
+        
         let hardwareFormat = inputNode.inputFormat(forBus: 0)
         
         // Validate hardware format
@@ -415,6 +432,80 @@ final class AudioManager: ObservableObject {
     private func stopLevelMetering() {
         levelUpdateTimer?.invalidate()
         levelUpdateTimer = nil
+    }
+    
+    private func getAudioDeviceID(from uniqueID: String) -> AudioDeviceID? {
+        var deviceID = kAudioObjectUnknown
+        var propertyAddress = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyTranslateUIDToDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        
+        var uid: CFString = uniqueID as CFString
+        let qualifierDataSize = UInt32(MemoryLayout<CFString>.size)
+        var dataSize = UInt32(MemoryLayout<AudioDeviceID>.size)
+        
+        let status = AudioObjectGetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject),
+            &propertyAddress,
+            qualifierDataSize,
+            &uid,
+            &dataSize,
+            &deviceID
+        )
+        
+        return status == noErr ? deviceID : nil
+    }
+    
+    private func setInputDevice(uniqueID: String, on inputNode: AVAudioInputNode) throws {
+        guard let deviceID = getAudioDeviceID(from: uniqueID) else {
+            print("Could not find audio device with UID: \(uniqueID)")
+            return
+        }
+        
+        if let audioUnit = inputNode.audioUnit {
+            var deviceIDAny: AudioDeviceID = deviceID
+            let error = AudioUnitSetProperty(
+                audioUnit,
+                kAudioOutputUnitProperty_CurrentDevice,
+                kAudioUnitScope_Global,
+                0,
+                &deviceIDAny,
+                UInt32(MemoryLayout<AudioDeviceID>.size)
+            )
+            
+            if error != noErr {
+                print("Error setting input audio device: \(error)")
+            } else {
+                print("Successfully set input audio device to ID: \(deviceID)")
+            }
+        }
+    }
+    
+    private func setOutputDevice(uniqueID: String, on engine: AVAudioEngine) throws {
+        guard let deviceID = getAudioDeviceID(from: uniqueID) else {
+            print("Could not find audio output device with UID: \(uniqueID)")
+            return
+        }
+        
+        if let audioUnit = engine.outputNode.audioUnit {
+            var deviceIDAny: AudioDeviceID = deviceID
+            let error = AudioUnitSetProperty(
+                audioUnit,
+                kAudioOutputUnitProperty_CurrentDevice,
+                kAudioUnitScope_Global,
+                0,
+                &deviceIDAny,
+                UInt32(MemoryLayout<AudioDeviceID>.size)
+            )
+            
+            if error != noErr {
+                print("Error setting output audio device: \(error)")
+            } else {
+                print("Successfully set output audio device to ID: \(deviceID)")
+            }
+        }
     }
 }
 

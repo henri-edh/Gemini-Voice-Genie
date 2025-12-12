@@ -6,16 +6,33 @@
 //
 
 import SwiftUI
+import AVFoundation
+import CoreAudio
+
+/// Represents an audio output device
+struct AudioOutputDevice: Identifiable, Hashable {
+    let id: AudioDeviceID
+    let uniqueID: String
+    let name: String
+}
 
 struct SettingsView: View {
     
     @AppStorage("gemini_api_key") private var apiKey: String = ""
     @AppStorage("selected_voice") private var selectedVoice: String = "Leda"
-    @AppStorage("selected_model") private var selectedModel: String = "gemini-2.5-flash-native-audio-preview-09-2025"
+    @AppStorage("selected_model") private var selectedModel: String = "gemini-2.5-flash-native-audio-preview-12-2025"
     @AppStorage("system_prompt") private var systemPrompt: String = ""
     @AppStorage("media_resolution") private var mediaResolution: String = "MEDIA_RESOLUTION_UNSPECIFIED"
     @AppStorage("enable_affective_dialog") private var enableAffectiveDialog: Bool = false
     @AppStorage("enable_proactive_audio") private var enableProactiveAudio: Bool = false
+    
+    // Audio Input Settings
+    @AppStorage("selected_audio_input") private var selectedAudioInput: String = "default"
+    @State private var inputDevices: [AVCaptureDevice] = []
+    
+    // Audio Output Settings
+    @AppStorage("selected_audio_output") private var selectedAudioOutput: String = "default"
+    @State private var outputDevices: [AudioOutputDevice] = []
     
     // Search settings
     @AppStorage("search_provider") private var searchProvider: String = "gemini"
@@ -34,7 +51,8 @@ struct SettingsView: View {
     ]
     
     private let availableModels = [
-        ("gemini-2.5-flash-native-audio-preview-09-2025", "Gemini 2.5 Native Audio (Preview)")
+        ("gemini-2.5-flash-native-audio-preview-09-2025", "Gemini 2.5 Native Audio (Sep 2025)"),
+        ("gemini-2.5-flash-native-audio-preview-12-2025", "Gemini 2.5 Native Audio (Dec 2025)")
     ]
     
     private let resolutionOptions = [
@@ -125,6 +143,20 @@ struct SettingsView: View {
                     }
                 }
                 
+                Picker("Microphone", selection: $selectedAudioInput) {
+                    Text("System Default").tag("default")
+                    ForEach(inputDevices, id: \.uniqueID) { device in
+                        Text(device.localizedName).tag(device.uniqueID)
+                    }
+                }
+                
+                Picker("Speaker", selection: $selectedAudioOutput) {
+                    Text("System Default").tag("default")
+                    ForEach(outputDevices) { device in
+                        Text(device.name).tag(device.uniqueID)
+                    }
+                }
+                
                 Toggle("Affective Dialog (Preview)", isOn: $enableAffectiveDialog)
                 Toggle("Proactive Audio (Preview)", isOn: $enableProactiveAudio)
             } header: {
@@ -133,6 +165,103 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .padding()
+        .onAppear {
+            fetchInputDevices()
+            fetchOutputDevices()
+        }
+    }
+    
+    private func fetchInputDevices() {
+        let discoverySession = AVCaptureDevice.DiscoverySession(
+            deviceTypes: [.builtInMicrophone, .externalUnknown],
+            mediaType: .audio,
+            position: .unspecified
+        )
+        self.inputDevices = discoverySession.devices
+    }
+    
+    private func fetchOutputDevices() {
+        var propertyAddress = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDevices,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        
+        var dataSize: UInt32 = 0
+        var status = AudioObjectGetPropertyDataSize(
+            AudioObjectID(kAudioObjectSystemObject),
+            &propertyAddress,
+            0,
+            nil,
+            &dataSize
+        )
+        
+        guard status == noErr else { return }
+        
+        let deviceCount = Int(dataSize) / MemoryLayout<AudioDeviceID>.size
+        var deviceIDs = [AudioDeviceID](repeating: 0, count: deviceCount)
+        
+        status = AudioObjectGetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject),
+            &propertyAddress,
+            0,
+            nil,
+            &dataSize,
+            &deviceIDs
+        )
+        
+        guard status == noErr else { return }
+        
+        var devices: [AudioOutputDevice] = []
+        
+        for deviceID in deviceIDs {
+            // Check if device has output streams
+            var outputStreamAddress = AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyStreams,
+                mScope: kAudioDevicePropertyScopeOutput,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            
+            var streamDataSize: UInt32 = 0
+            status = AudioObjectGetPropertyDataSize(deviceID, &outputStreamAddress, 0, nil, &streamDataSize)
+            
+            // Skip devices without output streams
+            guard status == noErr && streamDataSize > 0 else { continue }
+            
+            // Get device name
+            var nameAddress = AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyDeviceNameCFString,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            
+            var name: CFString = "" as CFString
+            var nameSize = UInt32(MemoryLayout<CFString>.size)
+            status = AudioObjectGetPropertyData(deviceID, &nameAddress, 0, nil, &nameSize, &name)
+            
+            guard status == noErr else { continue }
+            
+            // Get device UID
+            var uidAddress = AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyDeviceUID,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            
+            var uid: CFString = "" as CFString
+            var uidSize = UInt32(MemoryLayout<CFString>.size)
+            status = AudioObjectGetPropertyData(deviceID, &uidAddress, 0, nil, &uidSize, &uid)
+            
+            guard status == noErr else { continue }
+            
+            devices.append(AudioOutputDevice(
+                id: deviceID,
+                uniqueID: uid as String,
+                name: name as String
+            ))
+        }
+        
+        self.outputDevices = devices
     }
     
     private var searchSettingsView: some View {

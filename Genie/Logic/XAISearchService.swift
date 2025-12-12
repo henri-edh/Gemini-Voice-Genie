@@ -341,6 +341,7 @@ final class XAISearchService {
 // MARK: - Errors
 
 enum XAIError: LocalizedError {
+
     case missingAPIKey
     case invalidURL
     case noToolsSpecified
