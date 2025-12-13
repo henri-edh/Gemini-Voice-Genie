@@ -46,6 +46,11 @@ final class GeminiLiveService: NSObject, ObservableObject {
     var xaiNonBlocking: Bool = false
     var xaiResponseScheduling: String = "INTERRUPT"
     
+    // Agent mode and managers
+    var agentMode: AgentMode = .search
+    var customerDataManager: CustomerDataManager?
+    var htmlContentManager: HTMLContentManager?
+    
     // Available models - can be set via configure()
     static let availableModels = [
         "gemini-2.5-flash-native-audio-preview-09-2025",

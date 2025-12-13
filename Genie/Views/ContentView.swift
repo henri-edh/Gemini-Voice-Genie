@@ -15,9 +15,49 @@ struct ContentView: View {
     
     @StateObject private var viewModel = VoiceChatViewModel()
     @State private var showSettingsPopover = false
+    @Environment(\.openWindow) private var openWindow
+    
+    private var showCustomerPanel: Bool {
+        viewModel.agentMode == .customerService && viewModel.isConnected
+    }
     
     var body: some View {
+        HStack(spacing: 0) {
+            // Main voice chat area
+            mainContentView
+            
+            // Customer service panel (shown when in customer service mode and connected)
+            if showCustomerPanel {
+                Divider()
+                CustomerInfoPanelView(customerDataManager: viewModel.customerDataManager)
+            }
+        }
+        .frame(
+            width: showCustomerPanel ? 650 : 350,
+            height: 450
+        )
+        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: viewModel.isConnected)
+        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: showCustomerPanel)
+        .alert("Error", isPresented: $viewModel.showError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(viewModel.errorMessage)
+        }
+        .onChange(of: viewModel.isConnected) { _, isConnected in
+            // Open HTML preview window when connecting with coding agent
+            if isConnected && viewModel.agentMode == .coding {
+                openWindow(id: "html-preview")
+            }
+        }
+    }
+    
+    private var mainContentView: some View {
         VStack(spacing: 0) {
+            // Agent mode indicator (when connected)
+            if viewModel.isConnected && viewModel.agentMode != .search {
+                agentModeIndicator
+            }
+            
             Spacer()
             
             // Voice orb visualization
@@ -35,10 +75,18 @@ struct ContentView: View {
                 if viewModel.isConnected {
                     TranscriptionView(text: viewModel.lastTranscription)
                 } else {
-                    Text("Start a new call")
-                        .font(.system(size: 14, weight: .regular))
-                        .foregroundColor(Color(red: 0.4, green: 0.4, blue: 0.45))
-                        .multilineTextAlignment(.center)
+                    VStack(spacing: 8) {
+                        Text("Start a new call")
+                            .font(.system(size: 14, weight: .regular))
+                            .foregroundColor(Color(red: 0.4, green: 0.4, blue: 0.45))
+                        
+                        if viewModel.agentMode != .search {
+                            Label(viewModel.agentMode.displayName, systemImage: viewModel.agentMode.icon)
+                                .font(.caption)
+                                .foregroundColor(.accentColor)
+                        }
+                    }
+                    .multilineTextAlignment(.center)
                 }
             }
             .frame(height: 100)
@@ -80,16 +128,22 @@ struct ContentView: View {
                 usage
             }
         }
-        .frame(
-            width: 350,
-            height: 450,
-        )
-        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: viewModel.isConnected)
-        .alert("Error", isPresented: $viewModel.showError) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(viewModel.errorMessage)
+        .frame(width: 350)
+    }
+    
+    private var agentModeIndicator: some View {
+        HStack {
+            Image(systemName: viewModel.agentMode.icon)
+            Text(viewModel.agentMode.displayName)
+                .font(.caption)
+                .fontWeight(.medium)
         }
+        .foregroundColor(.accentColor)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(Color.accentColor.opacity(0.1))
+        .cornerRadius(12)
+        .padding(.top, 12)
     }
     
     var settingsButton: some View {

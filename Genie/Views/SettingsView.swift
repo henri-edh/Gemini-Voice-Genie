@@ -26,6 +26,9 @@ struct SettingsView: View {
     @AppStorage("enable_affective_dialog") private var enableAffectiveDialog: Bool = false
     @AppStorage("enable_proactive_audio") private var enableProactiveAudio: Bool = false
     
+    // Demo Agent Mode
+    @AppStorage("agent_mode") private var agentModeRaw: String = AgentMode.search.rawValue
+    
     // Audio Input Settings
     @AppStorage("selected_audio_input") private var selectedAudioInput: String = "default"
     @State private var inputDevices: [AVCaptureDevice] = []
@@ -80,6 +83,13 @@ struct SettingsView: View {
         ("SILENT", "Silent")
     ]
     
+    private var agentMode: Binding<AgentMode> {
+        Binding(
+            get: { AgentMode(rawValue: agentModeRaw) ?? .search },
+            set: { agentModeRaw = $0.rawValue }
+        )
+    }
+    
     var body: some View {
         TabView {
             generalSettingsView
@@ -94,12 +104,17 @@ struct SettingsView: View {
             
             searchSettingsView
                 .tabItem {
-                    Label("Search", systemImage: "magnifyingglass")
+                    Label("Tools", systemImage: "wrench.adjustable")
                 }
             
             systemSettingsView
                 .tabItem {
                     Label("System", systemImage: "text.bubble")
+                }
+            
+            demoSettingsView
+                .tabItem {
+                    Label("Demo", systemImage: "theatermasks")
                 }
         }
         .frame(width: 500, height: 400)
@@ -273,7 +288,7 @@ struct SettingsView: View {
                     }
                 }
             } header: {
-                Text("Provider")
+                Text("SearchProvider")
             } footer: {
                 Text("Choose between Gemini's built-in Google Search, xAI's agentic search, or let the model decide")
             }
@@ -370,5 +385,81 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .padding()
+    }
+    
+    private var demoSettingsView: some View {
+        Form {
+            Section {
+                Picker("Agent Mode", selection: agentMode) {
+                    ForEach(AgentMode.allCases) { mode in
+                        Label(mode.displayName, systemImage: mode.icon)
+                            .tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+            } header: {
+                Text("Demo Agent")
+            } footer: {
+                Text(agentModeDescription)
+            }
+            
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Features")
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                    
+                    ForEach(agentModeFeatures, id: \.self) { feature in
+                        HStack(spacing: 8) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundColor(.green)
+                                .font(.caption)
+                            Text(feature)
+                                .font(.caption)
+                        }
+                    }
+                }
+            } header: {
+                Text("Capabilities")
+            }
+        }
+        .formStyle(.grouped)
+        .padding()
+    }
+    
+    private var agentModeDescription: String {
+        switch agentMode.wrappedValue {
+            case .search:
+                return "General-purpose assistant with web search capabilities"
+            case .customerService:
+                return "Apple customer service demo with customer lookup and image display"
+            case .coding:
+                return "Web development assistant with live HTML preview"
+        }
+    }
+    
+    private var agentModeFeatures: [String] {
+        switch agentMode.wrappedValue {
+            case .search:
+                return [
+                    "Google Search integration",
+                    "xAI agentic search",
+                    "Real-time information access"
+                ]
+            case .customerService:
+                return [
+                    "Customer information lookup",
+                    "Customer data editing",
+                    "Product image search",
+                    "Image display panel",
+                    "Web search for product info"
+                ]
+            case .coding:
+                return [
+                    "Live HTML preview window",
+                    "Real-time code updates",
+                    "Inline CSS styling"
+                ]
+        }
     }
 }

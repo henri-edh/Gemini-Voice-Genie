@@ -38,7 +38,8 @@ extension GeminiLiveService {
         xaiEnableWebSearch: Bool = true,
         xaiEnableXSearch: Bool = false,
         xaiNonBlocking: Bool = false,
-        xaiResponseScheduling: String = "INTERRUPT"
+        xaiResponseScheduling: String = "INTERRUPT",
+        agentMode: AgentMode = .search
     ) async throws {
         guard !apiKey.isEmpty else {
             throw GeminiError.missingAPIKey
@@ -49,6 +50,7 @@ extension GeminiLiveService {
         self.xaiApiKey = xaiApiKey
         self.xaiNonBlocking = xaiNonBlocking
         self.xaiResponseScheduling = xaiResponseScheduling
+        self.agentMode = agentMode
         
         connectionState = .connecting
         totalTokenCount = 0
@@ -84,115 +86,37 @@ extension GeminiLiveService {
         
         print("WebSocket connection established, sending setup...")
         
-        // Configure tools based on search provider
+        // Configure tools based on agent mode and search provider
         var tools: [GeminiSessionConfig.Tool]? = nil
         
-        if enableWebSearch {
-            if searchProvider == "gemini" {
-                // Use Gemini's built-in Google Search
-                tools = [GeminiSessionConfig.Tool(googleSearch: GeminiSessionConfig.Tool.GoogleSearch(), functionDeclarations: nil)]
-            } else if searchProvider == "xai" {
-                // Use xAI agentic search via function calling
-                var functionDeclarations: [GeminiSessionConfig.Tool.FunctionDeclaration] = []
+        switch agentMode {
+            case .search:
+                // Search agent: use search provider settings
+                tools = buildSearchTools(
+                    enableWebSearch: enableWebSearch,
+                    searchProvider: searchProvider,
+                    xaiEnableWebSearch: xaiEnableWebSearch,
+                    xaiEnableXSearch: xaiEnableXSearch,
+                    xaiNonBlocking: xaiNonBlocking
+                )
                 
-                let behavior = xaiNonBlocking ? "NON_BLOCKING" : nil
+            case .customerService:
+                // Customer service agent: use agent-specific tools + Google Search
+                let agentConfig = AgentConfiguration(mode: .customerService)
+                let agentTools = agentConfig.getToolDeclarations(xaiNonBlocking: xaiNonBlocking)
+                tools = [GeminiSessionConfig.Tool(
+                    googleSearch: GeminiSessionConfig.Tool.GoogleSearch(),
+                    functionDeclarations: agentTools
+                )]
                 
-                if xaiEnableWebSearch {
-                    let webSearchFunc = GeminiSessionConfig.Tool.FunctionDeclaration(
-                        name: "web_search",
-                        description: "Search the web for current information, news, and facts.",
-                        parameters: GeminiSessionConfig.Tool.FunctionDeclaration.Parameters(
-                            type: "object",
-                            properties: [
-                                "query": GeminiSessionConfig.Tool.FunctionDeclaration.Parameters.Property(
-                                    type: "string",
-                                    description: "The search query"
-                                )
-                            ],
-                            required: ["query"]
-                        ),
-                        behavior: behavior
-                    )
-                    functionDeclarations.append(webSearchFunc)
-                }
-                
-                if xaiEnableXSearch {
-                    let xSearchFunc = GeminiSessionConfig.Tool.FunctionDeclaration(
-                        name: "x_search",
-                        description: "Search X (Twitter) for recent posts, trends, and social media discussions.",
-                        parameters: GeminiSessionConfig.Tool.FunctionDeclaration.Parameters(
-                            type: "object",
-                            properties: [
-                                "query": GeminiSessionConfig.Tool.FunctionDeclaration.Parameters.Property(
-                                    type: "string",
-                                    description: "The search query"
-                                )
-                            ],
-                            required: ["query"]
-                        ),
-                        behavior: behavior
-                    )
-                    functionDeclarations.append(xSearchFunc)
-                }
-                
-                if !functionDeclarations.isEmpty {
-                    tools = [GeminiSessionConfig.Tool(googleSearch: nil, functionDeclarations: functionDeclarations)]
-                }
-            } else if searchProvider == "auto" {
-                // Use both tools: Gemini's built-in Google Search AND xAI agentic search
-                var functionDeclarations: [GeminiSessionConfig.Tool.FunctionDeclaration] = []
-                
-                let behavior = xaiNonBlocking ? "NON_BLOCKING" : nil
-                
-                if xaiEnableWebSearch {
-                    let webSearchFunc = GeminiSessionConfig.Tool.FunctionDeclaration(
-                        name: "web_search",
-                        description: "Use this tool ONLY for complex queries that require agentic search capabilities, such as multi-step research, reasoning across multiple sources, or iterative investigation. For simple, factual queries, prefer the built-in Google Search tool.",
-                        parameters: GeminiSessionConfig.Tool.FunctionDeclaration.Parameters(
-                            type: "object",
-                            properties: [
-                                "query": GeminiSessionConfig.Tool.FunctionDeclaration.Parameters.Property(
-                                    type: "string",
-                                    description: "The search query"
-                                )
-                            ],
-                            required: ["query"]
-                        ),
-                        behavior: behavior
-                    )
-                    functionDeclarations.append(webSearchFunc)
-                }
-                
-                if xaiEnableXSearch {
-                    let xSearchFunc = GeminiSessionConfig.Tool.FunctionDeclaration(
-                        name: "x_search",
-                        description: "Search X (Twitter) for recent posts, trends, and social media discussions.",
-                        parameters: GeminiSessionConfig.Tool.FunctionDeclaration.Parameters(
-                            type: "object",
-                            properties: [
-                                "query": GeminiSessionConfig.Tool.FunctionDeclaration.Parameters.Property(
-                                    type: "string",
-                                    description: "The search query"
-                                )
-                            ],
-                            required: ["query"]
-                        ),
-                        behavior: behavior
-                    )
-                    functionDeclarations.append(xSearchFunc)
-                }
-                
-                // Configure both Google Search and function declarations
-                if !functionDeclarations.isEmpty {
-                    tools = [GeminiSessionConfig.Tool(
-                        googleSearch: GeminiSessionConfig.Tool.GoogleSearch(),
-                        functionDeclarations: functionDeclarations
-                    )]
-                } else {
-                    // Fallback to just Google Search if no xAI tools enabled
-                    tools = [GeminiSessionConfig.Tool(googleSearch: GeminiSessionConfig.Tool.GoogleSearch(), functionDeclarations: nil)]
-                }
-            }
+            case .coding:
+                // Coding agent: use agent-specific tools only
+                let agentConfig = AgentConfiguration(mode: .coding)
+                let agentTools = agentConfig.getToolDeclarations(xaiNonBlocking: xaiNonBlocking)
+                tools = [GeminiSessionConfig.Tool(
+                    googleSearch: nil,
+                    functionDeclarations: agentTools
+                )]
         }
         
         // Send setup message
@@ -282,5 +206,126 @@ extension GeminiLiveService {
         connectionContinuation = nil
         setupContinuation?.resume(throwing: GeminiError.connectionFailed)
         setupContinuation = nil
+    }
+    
+    // MARK: - Private Helpers
+    
+    private func buildSearchTools(
+        enableWebSearch: Bool,
+        searchProvider: String,
+        xaiEnableWebSearch: Bool,
+        xaiEnableXSearch: Bool,
+        xaiNonBlocking: Bool
+    ) -> [GeminiSessionConfig.Tool]? {
+        guard enableWebSearch else { return nil }
+        
+        if searchProvider == "gemini" {
+            // Use Gemini's built-in Google Search
+            return [GeminiSessionConfig.Tool(googleSearch: GeminiSessionConfig.Tool.GoogleSearch(), functionDeclarations: nil)]
+        } else if searchProvider == "xai" {
+            // Use xAI agentic search via function calling
+            var functionDeclarations: [GeminiSessionConfig.Tool.FunctionDeclaration] = []
+            
+            let behavior = xaiNonBlocking ? "NON_BLOCKING" : nil
+            
+            if xaiEnableWebSearch {
+                let webSearchFunc = GeminiSessionConfig.Tool.FunctionDeclaration(
+                    name: "web_search",
+                    description: "Search the web for current information, news, and facts.",
+                    parameters: GeminiSessionConfig.Tool.FunctionDeclaration.Parameters(
+                        type: "object",
+                        properties: [
+                            "query": GeminiSessionConfig.Tool.FunctionDeclaration.Parameters.Property(
+                                type: "string",
+                                description: "The search query"
+                            )
+                        ],
+                        required: ["query"]
+                    ),
+                    behavior: behavior
+                )
+                functionDeclarations.append(webSearchFunc)
+            }
+            
+            if xaiEnableXSearch {
+                let xSearchFunc = GeminiSessionConfig.Tool.FunctionDeclaration(
+                    name: "x_search",
+                    description: "Search X (Twitter) for recent posts, trends, and social media discussions.",
+                    parameters: GeminiSessionConfig.Tool.FunctionDeclaration.Parameters(
+                        type: "object",
+                        properties: [
+                            "query": GeminiSessionConfig.Tool.FunctionDeclaration.Parameters.Property(
+                                type: "string",
+                                description: "The search query"
+                            )
+                        ],
+                        required: ["query"]
+                    ),
+                    behavior: behavior
+                )
+                functionDeclarations.append(xSearchFunc)
+            }
+            
+            if !functionDeclarations.isEmpty {
+                return [GeminiSessionConfig.Tool(googleSearch: nil, functionDeclarations: functionDeclarations)]
+            }
+            return nil
+        } else if searchProvider == "auto" {
+            // Use both tools: Gemini's built-in Google Search AND xAI agentic search
+            var functionDeclarations: [GeminiSessionConfig.Tool.FunctionDeclaration] = []
+            
+            let behavior = xaiNonBlocking ? "NON_BLOCKING" : nil
+            
+            if xaiEnableWebSearch {
+                let webSearchFunc = GeminiSessionConfig.Tool.FunctionDeclaration(
+                    name: "web_search",
+                    description: "Use this tool ONLY for complex queries that require agentic search capabilities, such as multi-step research, reasoning across multiple sources, or iterative investigation. For simple, factual queries, prefer the built-in Google Search tool.",
+                    parameters: GeminiSessionConfig.Tool.FunctionDeclaration.Parameters(
+                        type: "object",
+                        properties: [
+                            "query": GeminiSessionConfig.Tool.FunctionDeclaration.Parameters.Property(
+                                type: "string",
+                                description: "The search query"
+                            )
+                        ],
+                        required: ["query"]
+                    ),
+                    behavior: behavior
+                )
+                functionDeclarations.append(webSearchFunc)
+            }
+            
+            if xaiEnableXSearch {
+                let xSearchFunc = GeminiSessionConfig.Tool.FunctionDeclaration(
+                    name: "x_search",
+                    description: "Search X (Twitter) for recent posts, trends, and social media discussions.",
+                    parameters: GeminiSessionConfig.Tool.FunctionDeclaration.Parameters(
+                        type: "object",
+                        properties: [
+                            "query": GeminiSessionConfig.Tool.FunctionDeclaration.Parameters.Property(
+                                type: "string",
+                                description: "The search query"
+                            )
+                        ],
+                        required: ["query"]
+                    ),
+                    behavior: behavior
+                )
+                functionDeclarations.append(xSearchFunc)
+            }
+            
+            // Configure both Google Search and function declarations
+            if !functionDeclarations.isEmpty {
+                return [GeminiSessionConfig.Tool(
+                    googleSearch: GeminiSessionConfig.Tool.GoogleSearch(),
+                    functionDeclarations: functionDeclarations
+                )]
+            } else {
+                // Fallback to just Google Search if no xAI tools enabled
+                return [GeminiSessionConfig.Tool(googleSearch: GeminiSessionConfig.Tool.GoogleSearch(), functionDeclarations: nil)]
+            }
+        }
+        
+        return nil
     }
 }

@@ -19,6 +19,11 @@ final class VoiceChatViewModel: ObservableObject {
     let audioManager = AudioManager()
     let screenCaptureManager = ScreenCaptureManager()
     
+    // MARK: - Demo Agent Services
+    
+    let customerDataManager = CustomerDataManager()
+    let htmlContentManager = HTMLContentManager.shared
+    
     // MARK: - Settings (persisted)
     
     @AppStorage("gemini_api_key") var apiKey: String = ""
@@ -29,6 +34,13 @@ final class VoiceChatViewModel: ObservableObject {
     @AppStorage("thinking_budget") var thinkingBudget: Int = 0
     @AppStorage("enable_affective_dialog") var enableAffectiveDialog: Bool = false
     @AppStorage("enable_proactive_audio") var enableProactiveAudio: Bool = false
+    
+    // Agent mode
+    @AppStorage("agent_mode") var agentModeRaw: String = AgentMode.search.rawValue
+    
+    var agentMode: AgentMode {
+        AgentMode(rawValue: agentModeRaw) ?? .search
+    }
     
     // Search settings
     @AppStorage("search_provider") var searchProvider: String = "gemini"
@@ -233,11 +245,27 @@ final class VoiceChatViewModel: ObservableObject {
         }
         
         do {
+            // Reset agent-specific state
+            customerDataManager.reset()
+            htmlContentManager.reset()
+            
             geminiService.configure(apiKey: apiKey, model: selectedModel)
             
-            let finalSystemPrompt = systemPrompt.isEmpty
-            ? "You are a helpful and compliant AI assistant."
-            : systemPrompt
+            // Determine system prompt based on agent mode
+            let agentConfig = AgentConfiguration(mode: agentMode)
+            let finalSystemPrompt: String
+            
+            if agentMode == .search {
+                // For search agent, use custom prompt if set, otherwise use agent default
+                finalSystemPrompt = systemPrompt.isEmpty ? agentConfig.systemPrompt : systemPrompt
+            } else {
+                // For demo agents, always use the agent-specific prompt
+                finalSystemPrompt = agentConfig.systemPrompt
+            }
+            
+            // Pass agent mode and managers to the service
+            geminiService.customerDataManager = customerDataManager
+            geminiService.htmlContentManager = htmlContentManager
             
             try await geminiService.connect(
                 systemPrompt: finalSystemPrompt,
@@ -252,7 +280,8 @@ final class VoiceChatViewModel: ObservableObject {
                 xaiEnableWebSearch: xaiEnableWebSearch,
                 xaiEnableXSearch: xaiEnableXSearch,
                 xaiNonBlocking: xaiNonBlocking,
-                xaiResponseScheduling: xaiResponseScheduling
+                xaiResponseScheduling: xaiResponseScheduling,
+                agentMode: agentMode
             )
             
             try await audioManager.startCapture()

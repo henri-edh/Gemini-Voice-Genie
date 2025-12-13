@@ -28,6 +28,10 @@
 		20950C5D2EE8C68100A87A3F /* GeminiLiveService+Connection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C5C2EE8C68100A87A3F /* GeminiLiveService+Connection.swift */; };
 		20950C5F2EE8C69400A87A3F /* GeminiLiveService+Handling.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C5E2EE8C69400A87A3F /* GeminiLiveService+Handling.swift */; };
 		20950C612EE8C6A700A87A3F /* GeminiLiveService+Delegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C602EE8C6A700A87A3F /* GeminiLiveService+Delegate.swift */; };
+		20950C642EECE9B500A87A3F /* AgentConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C632EECE9B500A87A3F /* AgentConfiguration.swift */; };
+		20950C662EECE9D500A87A3F /* CustomerDataManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C652EECE9D500A87A3F /* CustomerDataManager.swift */; };
+		20950C692EECEA2900A87A3F /* CustomerInfoPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C682EECEA2900A87A3F /* CustomerInfoPanelView.swift */; };
+		20950C6B2EECEA3F00A87A3F /* HTMLPreviewWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C6A2EECEA3F00A87A3F /* HTMLPreviewWindow.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -73,6 +77,10 @@
 		20950C5C2EE8C68100A87A3F /* GeminiLiveService+Connection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GeminiLiveService+Connection.swift"; sourceTree = "<group>"; };
 		20950C5E2EE8C69400A87A3F /* GeminiLiveService+Handling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GeminiLiveService+Handling.swift"; sourceTree = "<group>"; };
 		20950C602EE8C6A700A87A3F /* GeminiLiveService+Delegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GeminiLiveService+Delegate.swift"; sourceTree = "<group>"; };
+		20950C632EECE9B500A87A3F /* AgentConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentConfiguration.swift; sourceTree = "<group>"; };
+		20950C652EECE9D500A87A3F /* CustomerDataManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomerDataManager.swift; sourceTree = "<group>"; };
+		20950C682EECEA2900A87A3F /* CustomerInfoPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomerInfoPanelView.swift; sourceTree = "<group>"; };
+		20950C6A2EECEA3F00A87A3F /* HTMLPreviewWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLPreviewWindow.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -125,6 +133,7 @@
 			children = (
 				20950C332EE61A6B00A87A3F /* GenieApp.swift */,
 				20950C4A2EE61B2900A87A3F /* Views */,
+				20950C672EECE9EA00A87A3F /* View Models */,
 				20950C4B2EE61B3400A87A3F /* Logic */,
 				20950C322EE61A6B00A87A3F /* Genie.entitlements */,
 				20950C342EE61A6B00A87A3F /* Info.plist */,
@@ -159,6 +168,8 @@
 				20950C4C2EE61FA000A87A3F /* TranscriptionView.swift */,
 				20950C482EE61B1E00A87A3F /* SettingsView.swift */,
 				20950C442EE61AB200A87A3F /* VoiceOrbView.swift */,
+				20950C682EECEA2900A87A3F /* CustomerInfoPanelView.swift */,
+				20950C6A2EECEA3F00A87A3F /* HTMLPreviewWindow.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -167,10 +178,11 @@
 			isa = PBXGroup;
 			children = (
 				20950C2F2EE61A6B00A87A3F /* AudioManager.swift */,
-				20950C462EE61AED00A87A3F /* VoiceChatViewModel.swift */,
 				20950C4E2EE6285200A87A3F /* ScreenCaptureManager.swift */,
 				20950C582EE7AA0700A87A3F /* XAISearchService.swift */,
+				20950C632EECE9B500A87A3F /* AgentConfiguration.swift */,
 				20950C622EE8C8E700A87A3F /* Gemini Live Service */,
+				20950C652EECE9D500A87A3F /* CustomerDataManager.swift */,
 			);
 			path = Logic;
 			sourceTree = "<group>";
@@ -185,6 +197,14 @@
 				20950C602EE8C6A700A87A3F /* GeminiLiveService+Delegate.swift */,
 			);
 			path = "Gemini Live Service";
+			sourceTree = "<group>";
+		};
+		20950C672EECE9EA00A87A3F /* View Models */ = {
+			isa = PBXGroup;
+			children = (
+				20950C462EE61AED00A87A3F /* VoiceChatViewModel.swift */,
+			);
+			path = "View Models";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -325,16 +345,20 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				20950C662EECE9D500A87A3F /* CustomerDataManager.swift in Sources */,
 				20950C492EE61B1E00A87A3F /* SettingsView.swift in Sources */,
 				20950C362EE61A6B00A87A3F /* AudioManager.swift in Sources */,
 				20950C472EE61AED00A87A3F /* VoiceChatViewModel.swift in Sources */,
 				20950C4F2EE6285200A87A3F /* ScreenCaptureManager.swift in Sources */,
+				20950C692EECEA2900A87A3F /* CustomerInfoPanelView.swift in Sources */,
 				20950C612EE8C6A700A87A3F /* GeminiLiveService+Delegate.swift in Sources */,
 				20950C5F2EE8C69400A87A3F /* GeminiLiveService+Handling.swift in Sources */,
 				20950C372EE61A6B00A87A3F /* ContentView.swift in Sources */,
 				20950C382EE61A6B00A87A3F /* GeminiLiveService.swift in Sources */,
 				20950C4D2EE61FA000A87A3F /* TranscriptionView.swift in Sources */,
 				20950C5D2EE8C68100A87A3F /* GeminiLiveService+Connection.swift in Sources */,
+				20950C6B2EECEA3F00A87A3F /* HTMLPreviewWindow.swift in Sources */,
+				20950C642EECE9B500A87A3F /* AgentConfiguration.swift in Sources */,
 				20950C392EE61A6B00A87A3F /* GenieApp.swift in Sources */,
 				20950C452EE61AB200A87A3F /* VoiceOrbView.swift in Sources */,
 				20950C592EE7AA0700A87A3F /* XAISearchService.swift in Sources */,
@@ -508,7 +532,17 @@
 				DEVELOPMENT_TEAM = KM2C4ZAVPJ;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = NO;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = NO;
+				ENABLE_RESOURCE_ACCESS_BLUETOOTH = NO;
+				ENABLE_RESOURCE_ACCESS_CALENDARS = NO;
+				ENABLE_RESOURCE_ACCESS_CAMERA = NO;
+				ENABLE_RESOURCE_ACCESS_CONTACTS = NO;
+				ENABLE_RESOURCE_ACCESS_LOCATION = NO;
+				ENABLE_RESOURCE_ACCESS_PRINTING = NO;
+				ENABLE_RESOURCE_ACCESS_USB = NO;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Genie/Info.plist;
@@ -544,7 +578,17 @@
 				DEVELOPMENT_TEAM = KM2C4ZAVPJ;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = NO;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = NO;
+				ENABLE_RESOURCE_ACCESS_BLUETOOTH = NO;
+				ENABLE_RESOURCE_ACCESS_CALENDARS = NO;
+				ENABLE_RESOURCE_ACCESS_CAMERA = NO;
+				ENABLE_RESOURCE_ACCESS_CONTACTS = NO;
+				ENABLE_RESOURCE_ACCESS_LOCATION = NO;
+				ENABLE_RESOURCE_ACCESS_PRINTING = NO;
+				ENABLE_RESOURCE_ACCESS_USB = NO;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Genie/Info.plist;

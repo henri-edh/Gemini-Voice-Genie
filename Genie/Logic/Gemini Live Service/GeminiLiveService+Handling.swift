@@ -148,11 +148,6 @@ extension GeminiLiveService {
     }
     
     func handleToolCall(_ toolCall: ServerMessage.ToolCall) async {
-        guard searchProvider == "xai" || searchProvider == "auto" else {
-            print("Received tool call but xAI search is not enabled")
-            return
-        }
-        
         guard let functionCalls = toolCall.functionCalls else {
             print("Tool call received but no function calls found")
             return
@@ -165,42 +160,89 @@ extension GeminiLiveService {
                 continue
             }
             
-            // Extract query from args
-            guard let args = functionCall.args,
-                  let query = args["query"] else {
-                print("Function call missing query argument")
-                continue
-            }
-            
-            print("Handling tool call: \(name) with query: \(query)")
+            let args = functionCall.args ?? [:]
+            print("Handling tool call: \(name) with args: \(args)")
             
             do {
-                let result: SearchResult
+                let resultText: String
+                var citations: [ToolResponseMessage.ToolResponse.FunctionResponse.Response.Citation]? = nil
                 
                 switch name {
+                        // Search tools
                     case "web_search":
-                        result = try await xaiService.performWebSearch(
+                        guard let query = args["query"] else {
+                            throw ToolCallError.missingArgument("query")
+                        }
+                        let result = try await xaiService.performWebSearch(
                             query: query,
                             apiKey: xaiApiKey
                         )
+                        resultText = result.content
+                        citations = result.citations.map { citation in
+                            ToolResponseMessage.ToolResponse.FunctionResponse.Response.Citation(
+                                url: citation.url,
+                                title: citation.title
+                            )
+                        }
                         
                     case "x_search":
-                        result = try await xaiService.performXSearch(
+                        guard let query = args["query"] else {
+                            throw ToolCallError.missingArgument("query")
+                        }
+                        let result = try await xaiService.performXSearch(
                             query: query,
                             apiKey: xaiApiKey
                         )
+                        resultText = result.content
+                        citations = result.citations.map { citation in
+                            ToolResponseMessage.ToolResponse.FunctionResponse.Response.Citation(
+                                url: citation.url,
+                                title: citation.title
+                            )
+                        }
+                        
+                        // Customer Service tools
+                    case "lookup_customer":
+                        guard let query = args["query"] else {
+                            throw ToolCallError.missingArgument("query")
+                        }
+                        resultText = await handleLookupCustomer(query: query)
+                        
+                    case "update_customer":
+                        guard let customerId = args["customer_id"] else {
+                            throw ToolCallError.missingArgument("customer_id")
+                        }
+                        guard let field = args["field"] else {
+                            throw ToolCallError.missingArgument("field")
+                        }
+                        guard let value = args["value"] else {
+                            throw ToolCallError.missingArgument("value")
+                        }
+                        resultText = await handleUpdateCustomer(customerId: customerId, field: field, value: value)
+                        
+                    case "search_images":
+                        guard let query = args["query"] else {
+                            throw ToolCallError.missingArgument("query")
+                        }
+                        resultText = await handleSearchImages(query: query)
+                        
+                    case "display_image":
+                        guard let url = args["url"] else {
+                            throw ToolCallError.missingArgument("url")
+                        }
+                        let title = args["title"]
+                        resultText = await handleDisplayImage(url: url, title: title)
+                        
+                        // Coding tools
+                    case "update_html":
+                        guard let html = args["html"] else {
+                            throw ToolCallError.missingArgument("html")
+                        }
+                        resultText = await handleUpdateHTML(html: html)
                         
                     default:
                         print("Unknown function: \(name)")
                         continue
-                }
-                
-                // Convert citations to the message format
-                let citations = result.citations.map { citation in
-                    ToolResponseMessage.ToolResponse.FunctionResponse.Response.Citation(
-                        url: citation.url,
-                        title: citation.title
-                    )
                 }
                 
                 // Determine scheduling for non-blocking calls
@@ -210,25 +252,103 @@ extension GeminiLiveService {
                 try await sendToolResponse(
                     functionCallId: id,
                     functionName: name,
-                    result: result.content,
+                    result: resultText,
                     citations: citations,
                     scheduling: scheduling
                 )
                 
-                print("Tool response sent successfully")
+                print("Tool response sent successfully for \(name)")
                 
             } catch {
-                print("Error handling tool call: \(error.localizedDescription)")
+                print("Error handling tool call \(name): \(error.localizedDescription)")
                 
                 // Send error response
                 let scheduling = xaiNonBlocking ? xaiResponseScheduling : nil
                 try? await sendToolResponse(
                     functionCallId: id,
                     functionName: name,
-                    result: "Error performing search: \(error.localizedDescription)",
+                    result: "Error: \(error.localizedDescription)",
                     scheduling: scheduling
                 )
             }
+        }
+    }
+    
+    // MARK: - Customer Service Tool Handlers
+    
+    private func handleLookupCustomer(query: String) async -> String {
+        guard let manager = customerDataManager else {
+            return "Error: Customer data manager not available"
+        }
+        
+        if let customer = manager.lookupCustomer(query: query) {
+            return manager.formatCustomerInfo(customer)
+        } else {
+            return "No customer found matching '\(query)'. Available test customers: John Appleseed (CUST-001), Sarah Chen (CUST-002), Michael Johnson (CUST-003)"
+        }
+    }
+    
+    private func handleUpdateCustomer(customerId: String, field: String, value: String) async -> String {
+        guard let manager = customerDataManager else {
+            return "Error: Customer data manager not available"
+        }
+        
+        if manager.updateCustomer(customerId: customerId, field: field, value: value) {
+            return "Successfully updated \(field) to '\(value)' for customer \(customerId)"
+        } else {
+            return "Failed to update customer. Please check the customer ID and field name."
+        }
+    }
+    
+    private func handleSearchImages(query: String) async -> String {
+        // For demo purposes, return mock Apple product image URLs
+        let mockImages = [
+            ("https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/iphone-15-pro-finish-select-202309-6-7inch-naturaltitanium", "iPhone 15 Pro - Natural Titanium"),
+            ("https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/macbook-pro-14-space-gray-select-202310", "MacBook Pro 14\" Space Gray"),
+            ("https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/airpods-pro-2-hero-select-202209", "AirPods Pro 2nd Generation"),
+            ("https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/watch-ultra-2-702310", "Apple Watch Ultra 2"),
+            ("https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/ipad-pro-13-select-wifi-spacegray-202405", "iPad Pro 13\"")
+        ]
+        
+        var result = "Found images for '\(query)':\n"
+        for (index, (url, title)) in mockImages.prefix(3).enumerated() {
+            result += "\(index + 1). \(title)\n   URL: \(url)\n"
+        }
+        result += "\nUse the display_image tool to show any of these images to the customer."
+        
+        return result
+    }
+    
+    private func handleDisplayImage(url: String, title: String?) async -> String {
+        guard let manager = customerDataManager else {
+            return "Error: Customer data manager not available"
+        }
+        
+        manager.displayImage(url: url, title: title)
+        return "Image displayed successfully" + (title != nil ? ": \(title!)" : "")
+    }
+    
+    // MARK: - Coding Tool Handlers
+    
+    private func handleUpdateHTML(html: String) async -> String {
+        guard let manager = htmlContentManager else {
+            return "Error: HTML content manager not available"
+        }
+        
+        manager.updateHTML(html)
+        return "HTML preview updated successfully. The user can now see the changes in the preview window."
+    }
+}
+
+// MARK: - Tool Call Error
+
+enum ToolCallError: LocalizedError {
+    case missingArgument(String)
+    
+    var errorDescription: String? {
+        switch self {
+            case .missingArgument(let arg):
+                return "Missing required argument: \(arg)"
         }
     }
 }
