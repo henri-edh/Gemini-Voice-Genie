@@ -81,6 +81,7 @@
 		20950C652EECE9D500A87A3F /* CustomerDataManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomerDataManager.swift; sourceTree = "<group>"; };
 		20950C682EECEA2900A87A3F /* CustomerInfoPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomerInfoPanelView.swift; sourceTree = "<group>"; };
 		20950C6A2EECEA3F00A87A3F /* HTMLPreviewWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLPreviewWindow.swift; sourceTree = "<group>"; };
+		20950C6C2EECEDD900A87A3F /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -111,6 +112,7 @@
 		205C639B2EE36DF60001D970 = {
 			isa = PBXGroup;
 			children = (
+				20950C6C2EECEDD900A87A3F /* README.md */,
 				20950C352EE61A6B00A87A3F /* Genie */,
 				20950C3D2EE61A7100A87A3F /* GenieTests */,
 				20950C412EE61A7200A87A3F /* GenieUITests */,
