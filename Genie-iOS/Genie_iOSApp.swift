@@ -11,7 +11,7 @@ import SwiftUI
 struct Genie_iOSApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            iOSVoiceChatView()
         }
     }
 }
