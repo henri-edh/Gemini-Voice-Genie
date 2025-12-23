@@ -1,6 +1,6 @@
 # iOS Target Setup Guide
 
-> **Status:** ✅ **COMPLETE** - iOS Target successfully added and builds!
+> **Status:** ✅ **BUILDING** - iOS Target builds after adding Shared folder to Xcode project
 
 ## Configuration Summary
 
@@ -15,7 +15,7 @@
 ## Current Project Structure
 
 ```
-Genie.xcodeproj/
+Gemie-Voice-Genie/
 ├── Shared/                          # Platform-agnostic code
 │   ├── Logic/
 │   │   ├── Gemini Live Service/     # 5 files - WebSocket API
@@ -28,58 +28,44 @@ Genie.xcodeproj/
 │       ├── AudioManaging.swift
 │       └── MediaSharing.swift
 │
-├── iOS/                             # iOS-specific code
-│   ├── Logic/
-│   │   └── iOSAudioManager.swift     # AVAudioSession implementation
-│   ├── Views/
-│   │   └── ContentView.swift         # iOS main view
-│   ├── iOSApp.swift                 # iOS app entry point
-│   ├── Assets/                       # (to be populated)
-│   └── Info.plist                    # Permissions configured
+├── Genie-iOS/                       # iOS-specific code (Xcode target)
+│   ├── iOSAudioManager.swift        # AVAudioSession implementation
+│   ├── ContentView.swift            # iOS main view
+│   ├── Genie_iOSApp.swift           # iOS app entry point
+│   └── Assets.xcassets/             # iOS assets
 │
 ├── Genie/                           # macOS-specific code (existing)
 │   ├── Logic/
 │   ├── View Models/
 │   └── Views/
 │
-└── Targets:
-    ├── Genie (macOS)
-    ├── Genie-iOS (iOS)              ✅ ADDED
-    ├── GenieTests
-    └── GenieUITests
+└── Genie.xcodeproj/
+    └── Targets:
+        ├── Genie (macOS)
+        └── Genie-iOS (iOS)          ✅ ADDED
 ```
 
 ## Files in iOS Target
 
-### Already Added to Genie-iOS Target
-- `iOS/iOSApp.swift` - App entry point
-- `iOS/Views/ContentView.swift` - Main view
-- `iOS/Info.plist` - Permissions configured
+### Already Added to Genie-iOS Target (via Xcode)
+- `Genie-iOS/Genie_iOSApp.swift` - App entry point
+- `Genie-iOS/ContentView.swift` - Main view
+- `Genie-iOS/iOSAudioManager.swift` - Audio manager
 
 ### Need to be Added to Genie-iOS Target
 
-In Xcode, select these files and check the **Genie-iOS** target checkbox in the File Inspector:
+**In Xcode**, add the entire `Shared/` folder to the Genie-iOS target:
 
-**Shared/Protocols** (CRITICAL - fix build errors):
-- `Shared/Protocols/AudioManaging.swift`
-- `Shared/Protocols/MediaSharing.swift`
+1. Right-click on the **Genie** project in the navigator
+2. Select **"Add Files to Genie..."**
+3. Navigate to and select the `Shared/` folder
+4. In the dialog:
+   - Uncheck **"Copy items if needed"** (files are already in place)
+   - Check **"Create folder references"** (or "Create groups")
+   - **Important:** Check the **Genie-iOS** target
+5. Click **Add**
 
-**Shared/Models:**
-- `Shared/Models/GeminiModels.swift`
-
-**Shared/Logic/Gemini Live Service:**
-- `Shared/Logic/Gemini Live Service/GeminiLiveService.swift`
-- `Shared/Logic/Gemini Live Service/GeminiLiveService+Connection.swift`
-- `Shared/Logic/Gemini Live Service/GeminiLiveService+Handling.swift`
-- `Shared/Logic/Gemini Live Service/GeminiLiveService+Delegate.swift`
-
-**Shared/Logic:**
-- `Shared/Logic/XAISearchService.swift`
-- `Shared/Logic/AgentConfiguration.swift`
-- `Shared/Logic/CustomerDataManager.swift`
-
-**iOS/Logic:**
-- `iOS/Logic/iOSAudioManager.swift`
+This will add all 10 Shared/ files to the iOS target at once.
 
 ## Build Verification
 
@@ -105,24 +91,18 @@ xcodebuild -scheme Genie-iOS -destination 'generic/platform=iOS Simulator' DEVEL
 
 ## Next Steps
 
-### CRITICAL - Fix Build Error First
+### CRITICAL - Add Shared Folder to iOS Target
 
-The build currently fails with `Cannot find type 'AudioManaging' in scope`. This is because the protocol files need to be added to the Genie-iOS target.
+The build will currently fail because the Shared/ files are not in the Genie-iOS target. Follow the instructions above in "Need to be Added to Genie-iOS Target" to add the Shared/ folder.
 
-**In Xcode:**
-1. Select `Shared/Protocols/AudioManaging.swift`
-2. Open File Inspector (Option+Cmd+1)
-3. Check the **Genie-iOS** target checkbox
-4. Repeat for `Shared/Protocols/MediaSharing.swift`
-5. Also add the other Shared/ files listed above
-
-Then run:
+Then verify the build:
 ```bash
 xcodebuild -scheme Genie-iOS -destination 'generic/platform=iOS Simulator' build
 ```
 
 ### Remaining Epics
 
+1. ✅ **Epic 2:** iOS Audio Subsystem (COMPLETE)
 2. **Epic 3:** Create PhotoDocumentManager
 3. **Epic 4:** Create iOSVoiceChatViewModel
 4. **Epic 5:** Build UI components (Voice Orb, Input Controls)
