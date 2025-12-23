@@ -8,9 +8,13 @@
 import Foundation
 import Combine
 
+#if os(iOS)
+import UIKit
+#endif
+
 /// Types of media that can be shared with the AI
 enum MediaType {
-    case image(JPEG)
+    case image(Data)
     case pdf
     case document
 }

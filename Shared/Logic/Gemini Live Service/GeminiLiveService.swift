@@ -49,7 +49,10 @@ final class GeminiLiveService: NSObject, ObservableObject {
     // Agent mode and managers
     var agentMode: AgentMode = .search
     var customerDataManager: CustomerDataManager?
+
+    #if os(macOS)
     var htmlContentManager: HTMLContentManager?
+    #endif
     
     // Available models - can be set via configure()
     static let availableModels = [

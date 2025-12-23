@@ -232,13 +232,15 @@ extension GeminiLiveService {
                         }
                         let title = args["title"]
                         resultText = await handleDisplayImage(url: url, title: title)
-                        
+
                         // Coding tools
+                    #if os(macOS)
                     case "update_html":
                         guard let html = args["html"] else {
                             throw ToolCallError.missingArgument("html")
                         }
                         resultText = await handleUpdateHTML(html: html)
+                    #endif
                         
                     default:
                         print("Unknown function: \(name)")
@@ -327,17 +329,19 @@ extension GeminiLiveService {
         manager.displayImage(url: url, title: title)
         return "Image displayed successfully" + (title != nil ? ": \(title!)" : "")
     }
-    
+
+    #if os(macOS)
     // MARK: - Coding Tool Handlers
-    
+
     private func handleUpdateHTML(html: String) async -> String {
         guard let manager = htmlContentManager else {
             return "Error: HTML content manager not available"
         }
-        
+
         manager.updateHTML(html)
         return "HTML preview updated successfully. The user can now see the changes in the preview window."
     }
+    #endif
 }
 
 // MARK: - Tool Call Error
