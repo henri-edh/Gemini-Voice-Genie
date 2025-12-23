@@ -14,6 +14,7 @@ struct iOSVoiceChatView: View {
 
     @StateObject private var viewModel = iOSVoiceChatViewModel()
     @Environment(\.dismiss) private var dismiss
+    @FocusState private var isFocused: Bool
 
     // MARK: - State
 
@@ -27,30 +28,45 @@ struct iOSVoiceChatView: View {
     // MARK: - Body
 
     var body: some View {
-        ZStack {
-            // Background gradient
-            background
+        GeometryReader { geometry in
+            let isLandscape = geometry.size.width > geometry.size.height
+            let isIPad = geometry.size.width >= 768
 
-            // Main content
-            VStack(spacing: 0) {
-                // Top bar
-                topBar
+            ZStack {
+                // Background gradient
+                background
 
-                // Spacer for voice orb
-                Spacer()
-
-                // Voice orb and status
-                voiceOrbSection
-                    .frame(maxHeight: .infinity)
-
-                // Spacer for input controls
-                Spacer()
-
-                // Input controls
-                inputControlsSection
+                // iPad-specific layouts
+                if isIPad && isLandscape {
+                    iPadLandscapeLayout
+                } else {
+                    defaultLayout
+                }
             }
-            .padding()
         }
+    }
+
+    // MARK: - Layouts
+
+    private var defaultLayout: some View {
+        VStack(spacing: 0) {
+            // Top bar
+            topBar
+
+            // Spacer for voice orb
+            Spacer()
+
+            // Voice orb and status
+            voiceOrbSection
+                .frame(maxHeight: .infinity)
+
+            // Spacer for input controls
+            Spacer()
+
+            // Input controls
+            inputControlsSection
+        }
+        .padding()
         .overlay {
             // Error alert
             errorAlert
@@ -60,6 +76,9 @@ struct iOSVoiceChatView: View {
         }
         .sheet(isPresented: $showHistory) {
             ConversationHistoryView()
+        }
+        .onAppear {
+            isFocused = true
         }
         .onChange(of: viewModel.isConnected) { _, isConnected in
             // Auto-connect on first launch if API key exists
@@ -420,6 +439,197 @@ struct iOSVoiceChatView: View {
             Spacer()
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: viewModel.showError)
+    }
+
+    // MARK: - iPad Landscape Layout
+
+    private var iPadLandscapeLayout: some View {
+        HStack(spacing: 0) {
+            // Left side - Voice orb and main controls
+            VStack(spacing: 20) {
+                topBar
+
+                Spacer()
+
+                voiceOrbSection
+
+                Spacer()
+
+                voiceInputControlsIPad
+            }
+            .padding()
+            .frame(maxWidth: .infinity)
+
+            Divider()
+                .background(.white.opacity(0.1))
+
+            // Right side - History and settings
+            VStack(spacing: 16) {
+                // Quick settings
+                iPadQuickSettings
+
+                // Conversation preview
+                if !viewModel.lastTranscription.isEmpty {
+                    iPadConversationPreview
+                }
+            }
+            .padding(24)
+            .frame(width: 320)
+            .background(.ultraThinMaterial)
+        }
+        .overlay {
+            // Error alert
+            errorAlert
+        }
+        .sheet(isPresented: $showSettings) {
+            IOSSettingsView()
+        }
+        .sheet(isPresented: $showHistory) {
+            ConversationHistoryView()
+        }
+        .onChange(of: viewModel.isConnected) { _, isConnected in
+            if !isConnected && !viewModel.apiKey.isEmpty {
+                Task {
+                    await viewModel.connect()
+                }
+            }
+        }
+    }
+
+    // MARK: - iPad-Specific Components
+
+    private var iPadQuickSettings: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Quick Settings")
+                .font(.headline)
+                .foregroundColor(.white)
+
+            // Agent mode
+            HStack {
+                Text("Mode")
+                    .foregroundColor(.secondary)
+                Spacer()
+                Picker("", selection: Binding(
+                    get: { viewModel.agentModeRaw },
+                    set: { viewModel.agentModeRaw = $0 }
+                )) {
+                    Text("Search").tag(AgentMode.search.rawValue)
+                    Text("Support").tag(AgentMode.customerService.rawValue)
+                    Text("Coding").tag(AgentMode.coding.rawValue)
+                }
+                .pickerStyle(.menu)
+            }
+
+            // Mute toggle
+            HStack {
+                Text("Mute")
+                    .foregroundColor(.secondary)
+                Spacer()
+                Toggle("", isOn: Binding(
+                    get: { viewModel.isMuted },
+                    set: { _ in viewModel.toggleMute() }
+                ))
+                .labelsHidden()
+            }
+
+            // Token count
+            if viewModel.totalTokenCount > 0 {
+                HStack {
+                    Text("Tokens")
+                        .foregroundColor(.secondary)
+                    Spacer()
+                    Text("\(viewModel.totalTokenCount)")
+                        .foregroundColor(.white)
+                }
+            }
+        }
+        .padding()
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(.white.opacity(0.05))
+        )
+    }
+
+    private var iPadConversationPreview: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Current Conversation")
+                .font(.headline)
+                .foregroundColor(.white)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    if !viewModel.lastTranscription.isEmpty {
+                        HStack(alignment: .top, spacing: 8) {
+                            Circle()
+                                .fill(.blue)
+                                .frame(width: 8, height: 8)
+
+                            Text(viewModel.lastTranscription)
+                                .font(.body)
+                                .foregroundColor(.white)
+                        }
+                    }
+
+                    if !viewModel.currentThought.isEmpty {
+                        HStack(alignment: .top, spacing: 8) {
+                            Circle()
+                                .fill(.purple)
+                                .frame(width: 8, height: 8)
+
+                            Text(viewModel.currentThought)
+                                .font(.body)
+                                .foregroundColor(.white)
+                        }
+                    }
+                }
+            }
+            .frame(maxHeight: 200)
+        }
+        .padding()
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(.white.opacity(0.05))
+        )
+    }
+
+    private var voiceInputControlsIPad: some View {
+        HStack(spacing: 20) {
+            // Photo picker
+            Button(action: {
+                showPhotoPicker = true
+            }) {
+                Image(systemName: "photo")
+                    .font(.title)
+                    .foregroundColor(.white)
+                    .frame(width: 56, height: 56)
+                    .background(
+                        Circle()
+                            .fill(.ultraThinMaterial)
+                    )
+            }
+
+            // Interactive voice button (larger for iPad)
+            InteractiveVoiceButton(
+                isHeld: .constant(false),
+                inputLevel: $viewModel.inputLevel,
+                onStart: { print("Voice start") },
+                onEnd: { print("Voice end") }
+            )
+
+            // Document picker
+            Button(action: {
+                showDocumentPicker = true
+            }) {
+                Image(systemName: "doc")
+                    .font(.title)
+                    .foregroundColor(.white)
+                    .frame(width: 56, height: 56)
+                    .background(
+                        Circle()
+                            .fill(.ultraThinMaterial)
+                    )
+            }
+        }
     }
 
     // MARK: - Computed Properties
