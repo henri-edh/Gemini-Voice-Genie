@@ -842,6 +842,9 @@
 				DEVELOPMENT_TEAM = 9PA685SH9T;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Genie needs access to your microphone to enable voice conversations with the AI assistant.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Genie needs permission to save images to your photo library.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Genie needs access to your photo library to share images with the AI assistant.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -876,6 +879,9 @@
 				DEVELOPMENT_TEAM = 9PA685SH9T;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Genie needs access to your microphone to enable voice conversations with the AI assistant.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Genie needs permission to save images to your photo library.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Genie needs access to your photo library to share images with the AI assistant.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

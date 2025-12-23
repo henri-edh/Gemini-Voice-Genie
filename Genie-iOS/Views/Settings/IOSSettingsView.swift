@@ -17,7 +17,7 @@ struct IOSSettingsView: View {
     // MARK: - Settings (bound to ViewModel's @AppStorage)
 
     @AppStorage("gemini_api_key") private var apiKey: String = ""
-    @AppStorage("selected_voice") private var selectedVoice: String = "Kore"
+    @AppStorage("selected_voice") private var selectedVoice: String = "Aoede"
     @AppStorage("selected_model") private var selectedModel: String = "gemini-2.5-flash-native-audio-preview-12-2025"
     @AppStorage("system_prompt") private var systemPrompt: String = ""
     @AppStorage("agent_mode") private var agentModeRaw: String = AgentMode.search.rawValue
@@ -26,6 +26,11 @@ struct IOSSettingsView: View {
     @AppStorage("thinking_budget") private var thinkingBudget: Int = 0
     @AppStorage("enable_affective_dialog") private var enableAffectiveDialog: Bool = false
     @AppStorage("enable_proactive_audio") private var enableProactiveAudio: Bool = false
+
+    // RAG settings
+    @AppStorage("rag_enabled") private var ragEnabled: Bool = false
+    @AppStorage("rag_endpoint_url") private var ragEndpointURL: String = ""
+    @AppStorage("rag_api_key") private var ragApiKey: String = ""
 
     // MARK: - State
 
@@ -94,6 +99,31 @@ struct IOSSettingsView: View {
                     }
                 } header: {
                     Text("Search")
+                }
+
+                // RAG Knowledge Base (Customer Support only)
+                if AgentMode(rawValue: agentModeRaw) == .customerService {
+                    Section {
+                        Toggle("Enable Knowledge Base", isOn: $ragEnabled)
+
+                        if ragEnabled {
+                            LabeledContent("RAG Endpoint URL") {
+                                TextField("https://...", text: $ragEndpointURL)
+                                    .textInputAutocapitalization(.never)
+                                    .autocorrectionDisabled()
+                                    .labelsHidden()
+                            }
+
+                            LabeledContent("RAG API Key") {
+                                SecureField("Enter RAG API key", text: $ragApiKey)
+                                    .labelsHidden()
+                            }
+                        }
+                    } header: {
+                        Text("Knowledge Base (RAG)")
+                    } footer: {
+                        Text("Connect to Supabase Vector Database for FlightScope product knowledge. Enable to provide accurate product information from your knowledge base.")
+                    }
                 }
 
                 // Advanced Settings
@@ -204,7 +234,7 @@ struct IOSSettingsView: View {
     // MARK: - Data
 
     private var voices: [String] {
-        ["Kore", "Charon", "Aoede", "Puck", "Cymbeline", "Fenrir", "Kanya", "Puck"]
+        ["Aoede", "Puck", "Kore", "Charon", "Fenrir", "Zephyr", "Leda", "Cymbeline"]
     }
 
     private var models: [String] {

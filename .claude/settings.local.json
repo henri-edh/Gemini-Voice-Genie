@@ -7,7 +7,10 @@
       "Bash(git add:*)",
       "Bash(git commit:*)",
       "Bash(xcodebuild:*)",
-      "Bash(xcrun simctl list devices:*)"
+      "Bash(xcrun simctl list devices:*)",
+      "Bash(chmod:*)",
+      "Bash(grep:*)",
+      "WebSearch"
     ]
   }
 }

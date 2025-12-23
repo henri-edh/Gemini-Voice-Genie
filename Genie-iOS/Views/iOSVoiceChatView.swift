@@ -22,6 +22,7 @@ struct iOSVoiceChatView: View {
     @State private var showHistory = false
     @State private var showPhotoPicker = false
     @State private var showDocumentPicker = false
+    @State private var showHTMLPreview = false
     @State private var messageText = ""
     @FocusState private var isInputFocused: Bool
 
@@ -76,6 +77,9 @@ struct iOSVoiceChatView: View {
         }
         .sheet(isPresented: $showHistory) {
             ConversationHistoryView()
+        }
+        .sheet(isPresented: $showHTMLPreview) {
+            HTMLPreviewSheet(isPresented: $showHTMLPreview)
         }
         .onAppear {
             isFocused = true
@@ -133,6 +137,11 @@ struct iOSVoiceChatView: View {
                 tokenCount
             }
 
+            // HTML Preview button (only for coding mode)
+            if viewModel.agentMode == .coding {
+                htmlPreviewButton
+            }
+
             // History button
             historyButton
 
@@ -185,6 +194,17 @@ struct iOSVoiceChatView: View {
             Image(systemName: "clock")
                 .font(.title3)
                 .foregroundColor(.white)
+                .frame(width: 44, height: 44)
+        }
+    }
+
+    private var htmlPreviewButton: some View {
+        Button(action: {
+            showHTMLPreview = true
+        }) {
+            Image(systemName: "chevron.left.forwardslash.chevron.right")
+                .font(.title3)
+                .foregroundColor(viewModel.htmlContentManager.isShowingPreview ? .blue : .white)
                 .frame(width: 44, height: 44)
         }
     }

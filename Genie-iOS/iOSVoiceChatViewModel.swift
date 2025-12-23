@@ -21,11 +21,13 @@ final class iOSVoiceChatViewModel: ObservableObject {
     // MARK: - Demo Agent Services
 
     let customerDataManager = CustomerDataManager()
+    let htmlContentManager = HTMLContentManager.shared
+    let ragService = SupabaseRAGService.shared
 
     // MARK: - Settings (persisted)
 
     @AppStorage("gemini_api_key") var apiKey: String = ""
-    @AppStorage("selected_voice") var selectedVoice: String = "Kore"
+    @AppStorage("selected_voice") var selectedVoice: String = "Aoede"
     @AppStorage("selected_model") var selectedModel: String = "gemini-2.5-flash-native-audio-preview-12-2025"
     @AppStorage("system_prompt") var systemPrompt: String = ""
     @AppStorage("media_resolution") var mediaResolution: String = "MEDIA_RESOLUTION_UNSPECIFIED"
@@ -48,6 +50,11 @@ final class iOSVoiceChatViewModel: ObservableObject {
     @AppStorage("xai_enable_x_search") var xaiEnableXSearch: Bool = false
     @AppStorage("xai_non_blocking") var xaiNonBlocking: Bool = false
     @AppStorage("xai_response_scheduling") var xaiResponseScheduling: String = "INTERRUPT"
+
+    // RAG settings
+    @AppStorage("rag_enabled") var ragEnabled: Bool = false
+    @AppStorage("rag_endpoint_url") var ragEndpointURL: String = ""
+    @AppStorage("rag_api_key") var ragApiKey: String = ""
 
     // MARK: - State
 
@@ -274,9 +281,19 @@ final class iOSVoiceChatViewModel: ObservableObject {
         // Configure the Gemini service
         geminiService.configure(apiKey: apiKey, model: selectedModel)
 
-        // Configure agent mode and customer data manager
+        // Configure agent mode and managers
         geminiService.agentMode = agentMode
         geminiService.customerDataManager = customerDataManager
+
+        // Set HTML content manager for coding mode
+        if agentMode == .coding {
+            geminiService.htmlContentManager = htmlContentManager
+        }
+
+        // Configure RAG service for customer service mode
+        if agentMode == .customerService && ragEnabled && !ragEndpointURL.isEmpty && !ragApiKey.isEmpty {
+            ragService.configure(endpointURL: ragEndpointURL, apiKey: ragApiKey)
+        }
 
         // Determine system prompt based on agent mode
         let agentConfig = AgentConfiguration(mode: agentMode)
@@ -285,6 +302,27 @@ final class iOSVoiceChatViewModel: ObservableObject {
         if agentMode == .search {
             // For search agent, use custom prompt if set, otherwise use agent default
             finalSystemPrompt = systemPrompt.isEmpty ? agentConfig.systemPrompt : systemPrompt
+        } else if agentMode == .customerService {
+            // For customer service, use RAG-enhanced prompt if enabled
+            let basePrompt = systemPrompt.isEmpty ? agentConfig.systemPrompt : systemPrompt
+            if ragEnabled && ragService.configuration != nil {
+                // Add RAG instructions to system prompt (knowledge retrieved per-query during conversation)
+                finalSystemPrompt = """
+                \(basePrompt)
+
+                You have access to the FlightScope knowledge base with comprehensive product information, FAQs, and support documentation.
+
+                When answering questions about FlightScope products (especially Mevo Gen2), use the information from the knowledge base. Always cite your sources when providing product-specific information.
+
+                Instructions for using knowledge base:
+                - When product information is available in the knowledge base, use it
+                - Always mention the source when providing specific product details
+                - For general golf questions not covered in the knowledge base, you can use your training data
+                - If unsure about a specific product feature, recommend checking FlightScope.com or contacting support
+                """
+            } else {
+                finalSystemPrompt = basePrompt
+            }
         } else {
             // For demo agents, always use the agent-specific prompt
             finalSystemPrompt = agentConfig.systemPrompt

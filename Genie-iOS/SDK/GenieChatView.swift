@@ -328,7 +328,7 @@ public struct GenieChatView: View {
 
     private func setupViewModel() {
         viewModel.apiKey = configuration.apiKey
-        viewModel.selectedVoice = configuration.voice ?? "Kore"
+        viewModel.selectedVoice = configuration.voice ?? "Aoede"
         viewModel.agentModeRaw = configuration.agentMode.rawValue
         viewModel.systemPrompt = configuration.systemPrompt ?? ""
     }
