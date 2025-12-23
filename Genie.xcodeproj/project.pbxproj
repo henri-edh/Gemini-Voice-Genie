@@ -32,6 +32,16 @@
 		20950C662EECE9D500A87A3F /* CustomerDataManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C652EECE9D500A87A3F /* CustomerDataManager.swift */; };
 		20950C692EECEA2900A87A3F /* CustomerInfoPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C682EECEA2900A87A3F /* CustomerInfoPanelView.swift */; };
 		20950C6B2EECEA3F00A87A3F /* HTMLPreviewWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20950C6A2EECEA3F00A87A3F /* HTMLPreviewWindow.swift */; };
+		E359A6202EFA791600B86D42 /* XAISearchService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E359A6182EFA791600B86D42 /* XAISearchService.swift */; };
+		E359A6212EFA791600B86D42 /* AgentConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = E359A6162EFA791600B86D42 /* AgentConfiguration.swift */; };
+		E359A6222EFA791600B86D42 /* CustomerDataManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E359A6172EFA791600B86D42 /* CustomerDataManager.swift */; };
+		E359A6232EFA791600B86D42 /* AudioManaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = E359A61C2EFA791600B86D42 /* AudioManaging.swift */; };
+		E359A6242EFA791600B86D42 /* GeminiModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E359A61A2EFA791600B86D42 /* GeminiModels.swift */; };
+		E359A6252EFA791600B86D42 /* GeminiLiveService+Delegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = E359A6132EFA791600B86D42 /* GeminiLiveService+Delegate.swift */; };
+		E359A6262EFA791600B86D42 /* GeminiLiveService+Connection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E359A6122EFA791600B86D42 /* GeminiLiveService+Connection.swift */; };
+		E359A6272EFA791600B86D42 /* MediaSharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = E359A61D2EFA791600B86D42 /* MediaSharing.swift */; };
+		E359A6282EFA791600B86D42 /* GeminiLiveService+Handling.swift in Sources */ = {isa = PBXBuildFile; fileRef = E359A6142EFA791600B86D42 /* GeminiLiveService+Handling.swift */; };
+		E359A6292EFA791600B86D42 /* GeminiLiveService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E359A6112EFA791600B86D42 /* GeminiLiveService.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -83,6 +93,16 @@
 		20950C6A2EECEA3F00A87A3F /* HTMLPreviewWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLPreviewWindow.swift; sourceTree = "<group>"; };
 		20950C6C2EECEDD900A87A3F /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		E359A5E92EFA717B00B86D42 /* Genie-iOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Genie-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		E359A6112EFA791600B86D42 /* GeminiLiveService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeminiLiveService.swift; sourceTree = "<group>"; };
+		E359A6122EFA791600B86D42 /* GeminiLiveService+Connection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GeminiLiveService+Connection.swift"; sourceTree = "<group>"; };
+		E359A6132EFA791600B86D42 /* GeminiLiveService+Delegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GeminiLiveService+Delegate.swift"; sourceTree = "<group>"; };
+		E359A6142EFA791600B86D42 /* GeminiLiveService+Handling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GeminiLiveService+Handling.swift"; sourceTree = "<group>"; };
+		E359A6162EFA791600B86D42 /* AgentConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentConfiguration.swift; sourceTree = "<group>"; };
+		E359A6172EFA791600B86D42 /* CustomerDataManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomerDataManager.swift; sourceTree = "<group>"; };
+		E359A6182EFA791600B86D42 /* XAISearchService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XAISearchService.swift; sourceTree = "<group>"; };
+		E359A61A2EFA791600B86D42 /* GeminiModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeminiModels.swift; sourceTree = "<group>"; };
+		E359A61C2EFA791600B86D42 /* AudioManaging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioManaging.swift; sourceTree = "<group>"; };
+		E359A61D2EFA791600B86D42 /* MediaSharing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaSharing.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -128,6 +148,7 @@
 		205C639B2EE36DF60001D970 = {
 			isa = PBXGroup;
 			children = (
+				E359A61F2EFA791600B86D42 /* Shared */,
 				20950C6C2EECEDD900A87A3F /* README.md */,
 				20950C352EE61A6B00A87A3F /* Genie */,
 				20950C3D2EE61A7100A87A3F /* GenieTests */,
@@ -225,6 +246,55 @@
 				20950C462EE61AED00A87A3F /* VoiceChatViewModel.swift */,
 			);
 			path = "View Models";
+			sourceTree = "<group>";
+		};
+		E359A6152EFA791600B86D42 /* Gemini Live Service */ = {
+			isa = PBXGroup;
+			children = (
+				E359A6112EFA791600B86D42 /* GeminiLiveService.swift */,
+				E359A6122EFA791600B86D42 /* GeminiLiveService+Connection.swift */,
+				E359A6132EFA791600B86D42 /* GeminiLiveService+Delegate.swift */,
+				E359A6142EFA791600B86D42 /* GeminiLiveService+Handling.swift */,
+			);
+			path = "Gemini Live Service";
+			sourceTree = "<group>";
+		};
+		E359A6192EFA791600B86D42 /* Logic */ = {
+			isa = PBXGroup;
+			children = (
+				E359A6152EFA791600B86D42 /* Gemini Live Service */,
+				E359A6162EFA791600B86D42 /* AgentConfiguration.swift */,
+				E359A6172EFA791600B86D42 /* CustomerDataManager.swift */,
+				E359A6182EFA791600B86D42 /* XAISearchService.swift */,
+			);
+			path = Logic;
+			sourceTree = "<group>";
+		};
+		E359A61B2EFA791600B86D42 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				E359A61A2EFA791600B86D42 /* GeminiModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		E359A61E2EFA791600B86D42 /* Protocols */ = {
+			isa = PBXGroup;
+			children = (
+				E359A61C2EFA791600B86D42 /* AudioManaging.swift */,
+				E359A61D2EFA791600B86D42 /* MediaSharing.swift */,
+			);
+			path = Protocols;
+			sourceTree = "<group>";
+		};
+		E359A61F2EFA791600B86D42 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				E359A6192EFA791600B86D42 /* Logic */,
+				E359A61B2EFA791600B86D42 /* Models */,
+				E359A61E2EFA791600B86D42 /* Protocols */,
+			);
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -441,6 +511,16 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E359A6202EFA791600B86D42 /* XAISearchService.swift in Sources */,
+				E359A6212EFA791600B86D42 /* AgentConfiguration.swift in Sources */,
+				E359A6222EFA791600B86D42 /* CustomerDataManager.swift in Sources */,
+				E359A6232EFA791600B86D42 /* AudioManaging.swift in Sources */,
+				E359A6242EFA791600B86D42 /* GeminiModels.swift in Sources */,
+				E359A6252EFA791600B86D42 /* GeminiLiveService+Delegate.swift in Sources */,
+				E359A6262EFA791600B86D42 /* GeminiLiveService+Connection.swift in Sources */,
+				E359A6272EFA791600B86D42 /* MediaSharing.swift in Sources */,
+				E359A6282EFA791600B86D42 /* GeminiLiveService+Handling.swift in Sources */,
+				E359A6292EFA791600B86D42 /* GeminiLiveService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
