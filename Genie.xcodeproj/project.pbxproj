@@ -82,7 +82,16 @@
 		20950C682EECEA2900A87A3F /* CustomerInfoPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomerInfoPanelView.swift; sourceTree = "<group>"; };
 		20950C6A2EECEA3F00A87A3F /* HTMLPreviewWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLPreviewWindow.swift; sourceTree = "<group>"; };
 		20950C6C2EECEDD900A87A3F /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		E359A5E92EFA717B00B86D42 /* Genie-iOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Genie-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		E359A5EA2EFA717B00B86D42 /* Genie-iOS */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "Genie-iOS";
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		205C63A12EE36DF60001D970 /* Frameworks */ = {
@@ -106,6 +115,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E359A5E62EFA717B00B86D42 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -116,6 +132,7 @@
 				20950C352EE61A6B00A87A3F /* Genie */,
 				20950C3D2EE61A7100A87A3F /* GenieTests */,
 				20950C412EE61A7200A87A3F /* GenieUITests */,
+				E359A5EA2EFA717B00B86D42 /* Genie-iOS */,
 				205C63A52EE36DF60001D970 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -126,6 +143,7 @@
 				205C63A42EE36DF60001D970 /* Genie.app */,
 				205C63B12EE36DF70001D970 /* GenieTests.xctest */,
 				205C63BB2EE36DF70001D970 /* GenieUITests.xctest */,
+				E359A5E92EFA717B00B86D42 /* Genie-iOS.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -271,6 +289,28 @@
 			productReference = 205C63BB2EE36DF70001D970 /* GenieUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		E359A5E82EFA717B00B86D42 /* Genie-iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E359A5F12EFA717C00B86D42 /* Build configuration list for PBXNativeTarget "Genie-iOS" */;
+			buildPhases = (
+				E359A5E52EFA717B00B86D42 /* Sources */,
+				E359A5E62EFA717B00B86D42 /* Frameworks */,
+				E359A5E72EFA717B00B86D42 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				E359A5EA2EFA717B00B86D42 /* Genie-iOS */,
+			);
+			name = "Genie-iOS";
+			packageProductDependencies = (
+			);
+			productName = "Genie-iOS";
+			productReference = E359A5E92EFA717B00B86D42 /* Genie-iOS.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -278,7 +318,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2610;
+				LastSwiftUpdateCheck = 2620;
 				LastUpgradeCheck = 2610;
 				TargetAttributes = {
 					205C63A32EE36DF60001D970 = {
@@ -291,6 +331,9 @@
 					205C63BA2EE36DF70001D970 = {
 						CreatedOnToolsVersion = 26.1;
 						TestTargetID = 205C63A32EE36DF60001D970;
+					};
+					E359A5E82EFA717B00B86D42 = {
+						CreatedOnToolsVersion = 26.2;
 					};
 				};
 			};
@@ -311,6 +354,7 @@
 				205C63A32EE36DF60001D970 /* Genie */,
 				205C63B02EE36DF70001D970 /* GenieTests */,
 				205C63BA2EE36DF70001D970 /* GenieUITests */,
+				E359A5E82EFA717B00B86D42 /* Genie-iOS */,
 			);
 		};
 /* End PBXProject section */
@@ -334,6 +378,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		205C63B92EE36DF70001D970 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E359A5E72EFA717B00B86D42 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -383,6 +434,13 @@
 			files = (
 				20950C422EE61A7200A87A3F /* GenieUITests.swift in Sources */,
 				20950C432EE61A7200A87A3F /* GenieUITestsLaunchTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E359A5E52EFA717B00B86D42 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -531,7 +589,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = KM2C4ZAVPJ;
+				DEVELOPMENT_TEAM = 9PA685SH9T;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
@@ -577,7 +635,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = KM2C4ZAVPJ;
+				DEVELOPMENT_TEAM = 9PA685SH9T;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
@@ -694,6 +752,75 @@
 			};
 			name = Release;
 		};
+		E359A5F22EFA717C00B86D42 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9PA685SH9T;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "EDH-US-LLC.Genie-iOS";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		E359A5F32EFA717C00B86D42 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9PA685SH9T;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "EDH-US-LLC.Genie-iOS";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -729,6 +856,15 @@
 			buildConfigurations = (
 				205C63CC2EE36DF70001D970 /* Debug */,
 				205C63CD2EE36DF70001D970 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E359A5F12EFA717C00B86D42 /* Build configuration list for PBXNativeTarget "Genie-iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E359A5F22EFA717C00B86D42 /* Debug */,
+				E359A5F32EFA717C00B86D42 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
