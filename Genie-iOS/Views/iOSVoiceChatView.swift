@@ -18,6 +18,7 @@ struct iOSVoiceChatView: View {
     // MARK: - State
 
     @State private var showSettings = false
+    @State private var showHistory = false
     @State private var showPhotoPicker = false
     @State private var showDocumentPicker = false
     @State private var messageText = ""
@@ -56,6 +57,9 @@ struct iOSVoiceChatView: View {
         }
         .sheet(isPresented: $showSettings) {
             IOSSettingsView()
+        }
+        .sheet(isPresented: $showHistory) {
+            ConversationHistoryView()
         }
         .onChange(of: viewModel.isConnected) { _, isConnected in
             // Auto-connect on first launch if API key exists
@@ -110,6 +114,9 @@ struct iOSVoiceChatView: View {
                 tokenCount
             }
 
+            // History button
+            historyButton
+
             // Settings button
             settingsButton
         }
@@ -146,6 +153,17 @@ struct iOSVoiceChatView: View {
             showSettings = true
         }) {
             Image(systemName: "gearshape.fill")
+                .font(.title3)
+                .foregroundColor(.white)
+                .frame(width: 44, height: 44)
+        }
+    }
+
+    private var historyButton: some View {
+        Button(action: {
+            showHistory = true
+        }) {
+            Image(systemName: "clock")
                 .font(.title3)
                 .foregroundColor(.white)
                 .frame(width: 44, height: 44)
