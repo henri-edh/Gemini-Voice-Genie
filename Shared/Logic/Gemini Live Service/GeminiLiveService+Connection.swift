@@ -145,7 +145,11 @@ extension GeminiLiveService {
             },
             realtimeInputConfig: GeminiSessionConfig.RealtimeInputConfig(
                 automaticActivityDetection: GeminiSessionConfig.RealtimeInputConfig.AutomaticActivityDetection(
-                    disabled: true
+                    disabled: false,
+                    startOfSpeechSensitivity: "START_SENSITIVITY_HIGH",  // Detect speech immediately
+                    endOfSpeechSensitivity: "END_SENSITIVITY_HIGH",      // Detect end of speech quickly  
+                    prefixPaddingMs: 50,                                  // Minimal padding (50ms)
+                    silenceDurationMs: 300                                // 300ms silence = end of turn (FAST!)
                 )
             ),
             outputAudioTranscription: GeminiSessionConfig.AudioTranscriptionConfig(),

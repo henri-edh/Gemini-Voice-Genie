@@ -163,6 +163,14 @@ extension GeminiLiveService {
             let args = functionCall.args ?? [:]
             print("Handling tool call: \(name) with args: \(args)")
             
+            // Mark search as started for conversation experience
+            await MainActor.run {
+                self.isSearching = true
+                self.currentSearchType = name
+                self.searchStartTime = Date()
+            }
+            self.onSearchStarted?(name)
+            
             do {
                 let resultText: String
                 var citations: [ToolResponseMessage.ToolResponse.FunctionResponse.Response.Citation]? = nil
@@ -259,6 +267,14 @@ extension GeminiLiveService {
                 
                 print("Tool response sent successfully for \(name)")
                 
+                // Mark search as completed
+                await MainActor.run {
+                    self.isSearching = false
+                    self.currentSearchType = ""
+                    self.searchStartTime = nil
+                }
+                self.onSearchCompleted?(name)
+                
             } catch {
                 print("Error handling tool call \(name): \(error.localizedDescription)")
                 
@@ -270,6 +286,14 @@ extension GeminiLiveService {
                     result: "Error: \(error.localizedDescription)",
                     scheduling: scheduling
                 )
+                
+                // Mark search as completed even on error
+                await MainActor.run {
+                    self.isSearching = false
+                    self.currentSearchType = ""
+                    self.searchStartTime = nil
+                }
+                self.onSearchCompleted?(name)
             }
         }
     }
@@ -284,7 +308,7 @@ extension GeminiLiveService {
         if let customer = manager.lookupCustomer(query: query) {
             return manager.formatCustomerInfo(customer)
         } else {
-            return "No customer found matching '\(query)'. Available test customers: John Appleseed (CUST-001), Sarah Chen (CUST-002), Michael Johnson (CUST-003)"
+            return "No customer found matching '\(query)'. Available test customers: Mike Thompson (FS-001), Sarah Chen (FS-002), David Park (FS-003), Jennifer Williams (FS-004)"
         }
     }
     
@@ -301,16 +325,16 @@ extension GeminiLiveService {
     }
     
     private func handleSearchImages(query: String) async -> String {
-        // For demo purposes, return mock Apple product image URLs
+        // For demo purposes, return mock FlightScope product image URLs
         let mockImages = [
-            ("https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/iphone-15-pro-finish-select-202309-6-7inch-naturaltitanium", "iPhone 15 Pro - Natural Titanium"),
-            ("https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/macbook-pro-14-space-gray-select-202310", "MacBook Pro 14\" Space Gray"),
-            ("https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/airpods-pro-2-hero-select-202209", "AirPods Pro 2nd Generation"),
-            ("https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/watch-ultra-2-702310", "Apple Watch Ultra 2"),
-            ("https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/ipad-pro-13-select-wifi-spacegray-202405", "iPad Pro 13\"")
+            ("https://flightscope.com/wp-content/uploads/2024/01/mevo-plus-2024.png", "Mevo+ Launch Monitor 2024"),
+            ("https://flightscope.com/wp-content/uploads/2023/06/x3-launch-monitor.png", "X3 Launch Monitor"),
+            ("https://flightscope.com/wp-content/uploads/2023/09/xi-tour-system.png", "Xi Tour System"),
+            ("https://flightscope.com/wp-content/uploads/2022/04/mevo-portable.png", "Mevo Portable Launch Monitor"),
+            ("https://flightscope.com/wp-content/uploads/2023/11/flightscope-app.png", "FlightScope Golf App")
         ]
         
-        var result = "Found images for '\(query)':\n"
+        var result = "Found FlightScope images for '\(query)':\n"
         for (index, (url, title)) in mockImages.prefix(3).enumerated() {
             result += "\(index + 1). \(title)\n   URL: \(url)\n"
         }

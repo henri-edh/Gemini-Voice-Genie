@@ -22,6 +22,11 @@ final class GeminiLiveService: NSObject, ObservableObject {
     @Published var totalTokenCount: Int = 0
     @Published var currentThought: String = ""
     
+    // Search state for conversation experience
+    @Published var isSearching = false
+    @Published var currentSearchType: String = ""
+    @Published var searchStartTime: Date?
+    
     // Accumulate transcription for current turn
     var currentTurnTranscription: String = ""
     
@@ -31,6 +36,8 @@ final class GeminiLiveService: NSObject, ObservableObject {
     var onInterrupted: (() -> Void)?
     var onTurnComplete: (() -> Void)?
     var onError: ((Error) -> Void)?
+    var onSearchStarted: ((String) -> Void)?  // Called with tool name when search begins
+    var onSearchCompleted: ((String) -> Void)?  // Called with tool name when search ends
     
     // MARK: - Internal Properties (accessible by extensions)
     
@@ -230,12 +237,17 @@ final class GeminiLiveService: NSObject, ObservableObject {
         try await sendJSON(message)
     }
     
+    // Pre-configured JSON encoder for minimal overhead
+    private static let jsonEncoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.keyEncodingStrategy = .convertToSnakeCase
+        return encoder
+    }()
+    
     // MARK: - Internal Helper Methods
     
     func sendJSON<T: Encodable>(_ message: T) async throws {
-        let encoder = JSONEncoder()
-        encoder.keyEncodingStrategy = .convertToSnakeCase
-        let data = try encoder.encode(message)
+        let data = try Self.jsonEncoder.encode(message)
         
         guard let jsonString = String(data: data, encoding: .utf8) else {
             throw GeminiError.encodingError

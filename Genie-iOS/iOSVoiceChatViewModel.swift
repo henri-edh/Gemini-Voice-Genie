@@ -8,6 +8,8 @@
 import Foundation
 import SwiftUI
 import Combine
+import AVFoundation
+import Speech
 
 @MainActor
 final class iOSVoiceChatViewModel: ObservableObject {
@@ -34,6 +36,7 @@ final class iOSVoiceChatViewModel: ObservableObject {
     @AppStorage("thinking_budget") var thinkingBudget: Int = 0
     @AppStorage("enable_affective_dialog") var enableAffectiveDialog: Bool = false
     @AppStorage("enable_proactive_audio") var enableProactiveAudio: Bool = false
+    @AppStorage("use_server_vad") var useServerVAD: Bool = true  // Server-side VAD is faster
 
     // Agent mode
     @AppStorage("agent_mode") var agentModeRaw: String = AgentMode.search.rawValue
@@ -48,7 +51,7 @@ final class iOSVoiceChatViewModel: ObservableObject {
     @AppStorage("xai_integration_mode") var xaiIntegrationMode: String = "function_calling"
     @AppStorage("xai_enable_web_search") var xaiEnableWebSearch: Bool = true
     @AppStorage("xai_enable_x_search") var xaiEnableXSearch: Bool = false
-    @AppStorage("xai_non_blocking") var xaiNonBlocking: Bool = false
+    @AppStorage("xai_non_blocking") var xaiNonBlocking: Bool = true  // Enable non-blocking for better conversation flow
     @AppStorage("xai_response_scheduling") var xaiResponseScheduling: String = "INTERRUPT"
 
     // RAG settings
@@ -75,12 +78,56 @@ final class iOSVoiceChatViewModel: ObservableObject {
     @Published var totalTokenCount: Int = 0
     @Published var isWebSearchEnabled = true
 
-    // Client-side VAD state
+    // Chat-based UI support
+    @Published var conversationMessages: [ChatMessage] = []
+
+    // Live Mode State (bi-directional audio)
+    @Published var isLiveModeActive = false
+    @Published var isVoiceDetected = false  // True when user's voice is above threshold
+    
+    // Audio Output Routing
+    @Published var isSpeakerOutput = true  // true = speaker, false = earpiece
+    
+    // Search State (for conversation experience)
+    @Published var isSearching = false
+    @Published var searchType: String = ""
+    @Published var searchStartTime: Date?
+    
+    // Voice-to-Text (Dictation) State
+    @Published var isDictating = false
+    @Published var dictatedText = ""
+    
+    // Speech Recognition
+    private var speechRecognizer: SFSpeechRecognizer?
+    private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
+    private var recognitionTask: SFSpeechRecognitionTask?
+    private var dictationAudioEngine: AVAudioEngine?
+
+    // Client-side VAD state (backup when server VAD unavailable)
     private var isClientSideVADActive = false
     private var lastSpeechTime = Date()
-    private let speechThreshold: Float = 0.3 // 30% input level
+    private let speechThreshold: Float = 0.10 // 10% input level - sensitive detection
     private let bargeInFactor: Float = 0.8 // Scale output level to increase threshold during playback
-    private let silenceDuration: TimeInterval = 1.0 // 1 second of silence to end turn
+    private let silenceDuration: TimeInterval = 0.3 // 300ms silence = end of turn (matches server)
+    
+    // Barge-in (interruption) state - OPTIMIZED
+    private var bargeInStartTime: Date?
+    private let bargeInDuration: TimeInterval = 0.6 // 600ms of speech to interrupt (faster!)
+    
+    // Echo cancellation - prevent AI from hearing itself
+    private var modelStoppedSpeakingTime: Date?
+    private let echoGuardDuration: TimeInterval = 0.3 // 300ms cooldown after AI stops speaking
+    private let playbackThresholdMultiplier: Float = 2.0 // 2x higher threshold when AI is speaking (speak ~40% louder to interrupt)
+    
+    // Calibrated threshold from Settings (with default fallback)
+    @AppStorage("calibrated_voice_threshold") private var calibratedVoiceThreshold: Double = 0.12
+    @AppStorage("voice_calibration_completed") private var voiceCalibrationCompleted: Bool = false
+    
+    /// Returns the threshold for barge-in detection
+    /// Uses calibrated value if available, otherwise falls back to default
+    private var bargeInThreshold: Float {
+        Float(calibratedVoiceThreshold)
+    }
 
     // iOS lifecycle
     @Published var isInForeground = true
@@ -98,11 +145,15 @@ final class iOSVoiceChatViewModel: ObservableObject {
     var statusText: String {
         switch geminiService.connectionState {
         case .disconnected:
-            return "Disconnected"
+            return "Offline"
         case .connecting:
             return "Connecting..."
         case .connected:
-            return geminiService.isModelSpeaking ? "AI Speaking" : "Listening"
+            if isLiveModeActive {
+                return geminiService.isModelSpeaking ? "AI Speaking" : "Listening"
+            } else {
+                return "Online"
+            }
         case .error(let message):
             return "Error: \(message)"
         }
@@ -127,16 +178,24 @@ final class iOSVoiceChatViewModel: ObservableObject {
         setupCallbacks()
         setupObservers()
         setupForegroundObserver()
+        setupSpeechRecognition()
     }
 
     // MARK: - Setup
 
     private func setupObservers() {
-        // Forward audio manager properties
+        // Forward audio manager properties (only when live mode is active)
         audioManager.$inputLevel
             .sink { [weak self] level in
-                self?.inputLevel = level
-                self?.handleClientSideVAD(level: level)
+                guard let self = self else { return }
+                self.inputLevel = level
+                if self.isLiveModeActive {
+                    self.handleClientSideVAD(level: level)
+                    self.handleBargeIn(level: level)
+                    self.updateVoiceDetection(level: level)
+                } else {
+                    self.isVoiceDetected = false
+                }
             }
             .store(in: &cancellables)
 
@@ -145,10 +204,23 @@ final class iOSVoiceChatViewModel: ObservableObject {
 
         audioManager.$isMuted
             .assign(to: &$isMuted)
+        
+        // Forward speaker output state from audio manager
+        audioManager.$isSpeakerOutput
+            .assign(to: &$isSpeakerOutput)
 
         // Forward gemini service properties
         geminiService.$isModelSpeaking
-            .assign(to: &$isModelSpeaking)
+            .sink { [weak self] isSpeaking in
+                guard let self = self else { return }
+                self.isModelSpeaking = isSpeaking
+                
+                // Track when model stops speaking for echo guard
+                if !isSpeaking {
+                    self.modelStoppedSpeakingTime = Date()
+                }
+            }
+            .store(in: &cancellables)
 
         geminiService.$lastTranscription
             .assign(to: &$lastTranscription)
@@ -177,10 +249,20 @@ final class iOSVoiceChatViewModel: ObservableObject {
                 self?.objectWillChange.send()
             }
             .store(in: &cancellables)
+        
+        // Forward search state from Gemini service
+        geminiService.$isSearching
+            .assign(to: &$isSearching)
+        
+        geminiService.$currentSearchType
+            .assign(to: &$searchType)
+        
+        geminiService.$searchStartTime
+            .assign(to: &$searchStartTime)
     }
 
     private func setupCallbacks() {
-        // Handle audio from Gemini
+        // Handle audio from Gemini (only play when in live mode or for TTS)
         geminiService.onAudioReceived = { [weak self] audioData in
             self?.audioManager.queueAudio(audioData)
         }
@@ -198,9 +280,36 @@ final class iOSVoiceChatViewModel: ObservableObject {
             }
         }
 
-        // Send captured audio to Gemini
+        // Send captured audio to Gemini (only when live mode is active)
+        // ECHO CANCELLATION: Smart gating to prevent feedback while allowing barge-in
         audioManager.onAudioCaptured = { [weak self] audioData in
-            guard let self = self else { return }
+            guard let self = self, self.isLiveModeActive else { return }
+            
+            // During AI playback, only send audio if user is actively attempting barge-in
+            // This prevents echo while still allowing intentional interruptions
+            if self.isModelSpeaking {
+                // Check if this is a barge-in attempt (user speaking loudly)
+                // If bargeInStartTime is set, user is attempting to interrupt
+                if self.bargeInStartTime != nil {
+                    // Allow audio through during active barge-in attempt
+                    Task {
+                        try? await self.geminiService.sendAudio(audioData)
+                    }
+                }
+                // Otherwise, don't send audio during playback (prevents echo)
+                return
+            }
+            
+            // Wait for echo guard period after AI stops speaking
+            if let stoppedTime = self.modelStoppedSpeakingTime {
+                let elapsed = Date().timeIntervalSince(stoppedTime)
+                if elapsed < self.echoGuardDuration {
+                    // Still in echo guard period - don't send audio
+                    return
+                }
+            }
+            
+            // Normal operation - send audio
             Task {
                 try? await self.geminiService.sendAudio(audioData)
             }
@@ -214,7 +323,6 @@ final class iOSVoiceChatViewModel: ObservableObject {
                 case .image(let imageData):
                     try? await self.geminiService.sendVideoFrame(imageData)
                 case .pdf, .document:
-                    // TODO: Implement PDF/document sending to Gemini
                     await MainActor.run {
                         self.errorMessage = "Document sharing coming soon"
                         self.showError = true
@@ -222,10 +330,34 @@ final class iOSVoiceChatViewModel: ObservableObject {
                 }
             }
         }
+        
+        // Handle search started - add conversation filler message
+        geminiService.onSearchStarted = { [weak self] toolName in
+            Task { @MainActor in
+                guard let self = self else { return }
+                let filler = ConversationFillerService.getFiller(for: toolName)
+                self.addAssistantMessage(filler)
+            }
+        }
+        
+        // Handle search completed - could add completion feedback for long searches
+        geminiService.onSearchCompleted = { [weak self] toolName in
+            Task { @MainActor in
+                guard let self = self else { return }
+                // Check if search took more than 3 seconds
+                if let startTime = self.searchStartTime {
+                    let duration = Date().timeIntervalSince(startTime)
+                    if duration > 3.0 {
+                        // Optional: Add a completion acknowledgment for long searches
+                        // let completion = ConversationFillerService.getCompletionFiller()
+                        // self.addAssistantMessage(completion)
+                    }
+                }
+            }
+        }
     }
 
     private func setupForegroundObserver() {
-        // Observe app lifecycle for iOS
         NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)
             .sink { [weak self] _ in
                 self?.isInForeground = true
@@ -235,45 +367,149 @@ final class iOSVoiceChatViewModel: ObservableObject {
         NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
             .sink { [weak self] _ in
                 self?.isInForeground = false
-                // Optionally pause connection when in background
-                // self?.handleDidEnterBackground()
             }
             .store(in: &cancellables)
+    }
+    
+    private func setupSpeechRecognition() {
+        speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
     }
 
     // MARK: - Client-side VAD
 
     private func handleClientSideVAD(level: Float) {
-        // Calculate threshold - increase when model is speaking
+        // Skip client-side VAD if server-side VAD is enabled
+        guard isLiveModeActive && !useServerVAD else { return }
+        
         let threshold = speechThreshold * (geminiService.isModelSpeaking ? (1 + bargeInFactor) : 1)
 
         if level > threshold {
             lastSpeechTime = Date()
             if !isClientSideVADActive {
                 isClientSideVADActive = true
-                // Send activity start
                 Task {
                     try? await geminiService.sendActivityStart()
                 }
             }
         } else if isClientSideVADActive {
-            // Check for silence duration
             let silenceTime = Date().timeIntervalSince(lastSpeechTime)
             if silenceTime > silenceDuration {
                 isClientSideVADActive = false
-                // Send activity end
                 Task {
                     try? await geminiService.sendActivityEnd()
                 }
             }
         }
     }
+    
+    // MARK: - Barge-In (Interruption) Handling
+    
+    private func handleBargeIn(level: Float) {
+        // Only handle barge-in when AI is speaking
+        guard isLiveModeActive && isModelSpeaking else {
+            bargeInStartTime = nil
+            return
+        }
+        
+        // Use elevated threshold during playback to prevent echo triggering barge-in
+        // User must speak significantly louder than the AI to interrupt
+        let bargeInDetectionThreshold = bargeInThreshold * playbackThresholdMultiplier
+        
+        // Check if user is speaking above the elevated barge-in threshold
+        if level > bargeInDetectionThreshold {
+            // Start tracking barge-in attempt if not already
+            if bargeInStartTime == nil {
+                bargeInStartTime = Date()
+            }
+            
+            // Check if user has been speaking long enough to trigger barge-in
+            if let startTime = bargeInStartTime {
+                let speakingDuration = Date().timeIntervalSince(startTime)
+                if speakingDuration >= bargeInDuration {
+                    // Trigger interruption!
+                    performBargeIn()
+                }
+            }
+        } else {
+            // User stopped speaking or not loud enough, reset barge-in timer
+            bargeInStartTime = nil
+        }
+    }
+    
+    private func performBargeIn() {
+        // Clear the playback queue immediately - this stops the AI audio
+        audioManager.clearPlaybackQueue()
+        
+        // Reset barge-in state
+        bargeInStartTime = nil
+        
+        // Note: With server-side VAD enabled, Gemini will automatically:
+        // 1. Detect the user's speech
+        // 2. Stop generating new audio  
+        // 3. Send an "interrupted" message (which triggers onInterrupted callback)
+        // 4. Process the user's new speech as a new turn
+        // 
+        // If server-side VAD is disabled, client-side VAD will handle the turn-taking
+    }
+    
+    // MARK: - Voice Detection (Visual Feedback)
+    
+    /// Check if we're in the "echo guard" period where audio input should be ignored
+    private var isInEchoGuardPeriod: Bool {
+        // During AI playback - always guard
+        if isModelSpeaking {
+            return true
+        }
+        
+        // After AI playback - guard for echoGuardDuration
+        if let stoppedTime = modelStoppedSpeakingTime {
+            let elapsed = Date().timeIntervalSince(stoppedTime)
+            if elapsed < echoGuardDuration {
+                return true
+            }
+        }
+        
+        return false
+    }
+    
+    /// Get the effective threshold for voice detection, accounting for echo cancellation
+    private var effectiveVoiceThreshold: Float {
+        let baseThreshold = bargeInThreshold
+        
+        // During AI playback, require much louder voice to be detected
+        // This prevents the AI's own audio from triggering voice detection
+        if isModelSpeaking {
+            return baseThreshold * playbackThresholdMultiplier
+        }
+        
+        return baseThreshold
+    }
+    
+    private func updateVoiceDetection(level: Float) {
+        // Don't show voice detection during echo guard period
+        if isInEchoGuardPeriod {
+            // During playback, only show detection for very loud sounds (intentional interrupts)
+            let detected = level > effectiveVoiceThreshold
+            if detected != isVoiceDetected {
+                isVoiceDetected = detected
+            }
+            return
+        }
+        
+        // Normal voice detection using calibrated threshold
+        let detected = level > bargeInThreshold
+        
+        // Only update if changed to reduce UI updates
+        if detected != isVoiceDetected {
+            isVoiceDetected = detected
+        }
+    }
 
-    // MARK: - Connection Management
+    // MARK: - Connection Management (Text Chat)
 
     func connect() async {
         guard !apiKey.isEmpty else {
-            errorMessage = "Please enter your Gemini API key in settings"
+            errorMessage = "Please enter your Gemini API key in Settings"
             showError = true
             return
         }
@@ -285,59 +521,37 @@ final class iOSVoiceChatViewModel: ObservableObject {
         geminiService.agentMode = agentMode
         geminiService.customerDataManager = customerDataManager
 
-        // Set HTML content manager for coding mode
         if agentMode == .coding {
             geminiService.htmlContentManager = htmlContentManager
         }
 
-        // Configure RAG service for customer service mode
         if agentMode == .customerService && ragEnabled && !ragEndpointURL.isEmpty && !ragApiKey.isEmpty {
             ragService.configure(endpointURL: ragEndpointURL, apiKey: ragApiKey)
         }
 
-        // Determine system prompt based on agent mode
+        // Determine system prompt
         let agentConfig = AgentConfiguration(mode: agentMode)
         let finalSystemPrompt: String
 
         if agentMode == .search {
-            // For search agent, use custom prompt if set, otherwise use agent default
             finalSystemPrompt = systemPrompt.isEmpty ? agentConfig.systemPrompt : systemPrompt
         } else if agentMode == .customerService {
-            // For customer service, use RAG-enhanced prompt if enabled
             let basePrompt = systemPrompt.isEmpty ? agentConfig.systemPrompt : systemPrompt
             if ragEnabled && ragService.configuration != nil {
-                // Add RAG instructions to system prompt (knowledge retrieved per-query during conversation)
                 finalSystemPrompt = """
                 \(basePrompt)
 
                 You have access to the FlightScope knowledge base with comprehensive product information, FAQs, and support documentation.
-
-                When answering questions about FlightScope products (especially Mevo Gen2), use the information from the knowledge base. Always cite your sources when providing product-specific information.
-
-                Instructions for using knowledge base:
-                - When product information is available in the knowledge base, use it
-                - Always mention the source when providing specific product details
-                - For general golf questions not covered in the knowledge base, you can use your training data
-                - If unsure about a specific product feature, recommend checking FlightScope.com or contacting support
+                When answering questions about FlightScope products, use the information from the knowledge base.
                 """
             } else {
                 finalSystemPrompt = basePrompt
             }
         } else {
-            // For demo agents, always use the agent-specific prompt
             finalSystemPrompt = agentConfig.systemPrompt
         }
 
-        // Start audio capture
-        do {
-            try await audioManager.startCapture()
-        } catch {
-            errorMessage = "Failed to start microphone: \(error.localizedDescription)"
-            showError = true
-            return
-        }
-
-        // Connect to Gemini
+        // Connect to Gemini (without starting audio capture - that's for Live Mode)
         do {
             try await geminiService.connect(
                 systemPrompt: finalSystemPrompt,
@@ -358,21 +572,155 @@ final class iOSVoiceChatViewModel: ObservableObject {
         } catch {
             errorMessage = "Failed to connect: \(error.localizedDescription)"
             showError = true
-            await audioManager.stopCapture()
         }
     }
 
     func disconnect() async {
+        // Stop live mode if active
+        if isLiveModeActive {
+            await stopLiveMode()
+        }
+        
         await geminiService.disconnect()
-        audioManager.stopCapture()
-        audioManager.stopPlayback()
         await mediaManager.stopSharing()
     }
 
-    func reconnect() async {
-        await disconnect()
-        try? await Task.sleep(nanoseconds: 500_000_000) // 0.5 second delay
-        await connect()
+    // MARK: - Live Voice Mode (Bi-directional Audio)
+    
+    func startLiveMode() async {
+        guard isConnected else {
+            errorMessage = "Please connect first"
+            showError = true
+            return
+        }
+        
+        // Request microphone permission and start audio capture
+        do {
+            try await audioManager.startCapture()
+            isLiveModeActive = true
+        } catch {
+            errorMessage = "Failed to start microphone: \(error.localizedDescription)"
+            showError = true
+        }
+    }
+    
+    func stopLiveMode() async {
+        isLiveModeActive = false
+        isClientSideVADActive = false
+        isVoiceDetected = false  // Clear visual indicator
+        bargeInStartTime = nil   // Reset barge-in state
+        audioManager.stopCapture()
+        audioManager.clearPlaybackQueue()
+    }
+    
+    func toggleLiveMode() async {
+        if isLiveModeActive {
+            await stopLiveMode()
+        } else {
+            await startLiveMode()
+        }
+    }
+
+    // MARK: - Audio Output Routing
+    
+    func toggleAudioOutput() {
+        audioManager.toggleSpeakerOutput()
+    }
+
+    // MARK: - Voice-to-Text (Dictation)
+    
+    func startDictation(onTextUpdate: @escaping (String) -> Void) {
+        // Check authorization
+        SFSpeechRecognizer.requestAuthorization { [weak self] status in
+            DispatchQueue.main.async {
+                guard status == .authorized else {
+                    self?.errorMessage = "Speech recognition not authorized. Please enable in Settings."
+                    self?.showError = true
+                    return
+                }
+                
+                Task { @MainActor in
+                    self?.performDictation(onTextUpdate: onTextUpdate)
+                }
+            }
+        }
+    }
+    
+    private func performDictation(onTextUpdate: @escaping (String) -> Void) {
+        guard let speechRecognizer = speechRecognizer, speechRecognizer.isAvailable else {
+            errorMessage = "Speech recognition not available"
+            showError = true
+            return
+        }
+        
+        // Stop any existing recognition
+        stopDictation()
+        
+        dictationAudioEngine = AVAudioEngine()
+        guard let audioEngine = dictationAudioEngine else { return }
+        
+        recognitionRequest = SFSpeechAudioBufferRecognitionRequest()
+        guard let recognitionRequest = recognitionRequest else { return }
+        
+        recognitionRequest.shouldReportPartialResults = true
+        
+        let inputNode = audioEngine.inputNode
+        let recordingFormat = inputNode.outputFormat(forBus: 0)
+        
+        inputNode.installTap(onBus: 0, bufferSize: 1024, format: recordingFormat) { buffer, _ in
+            recognitionRequest.append(buffer)
+        }
+        
+        recognitionTask = speechRecognizer.recognitionTask(with: recognitionRequest) { [weak self] result, error in
+            DispatchQueue.main.async {
+                if let result = result {
+                    let text = result.bestTranscription.formattedString
+                    self?.dictatedText = text
+                    onTextUpdate(text)
+                }
+                
+                if error != nil || result?.isFinal == true {
+                    self?.stopDictation()
+                }
+            }
+        }
+        
+        do {
+            // Configure audio session for recording
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetooth])
+            try session.setActive(true)
+            
+            audioEngine.prepare()
+            try audioEngine.start()
+            isDictating = true
+        } catch {
+            errorMessage = "Failed to start dictation: \(error.localizedDescription)"
+            showError = true
+            stopDictation()
+        }
+    }
+    
+    func stopDictation() {
+        recognitionRequest?.endAudio()
+        recognitionRequest = nil
+        
+        recognitionTask?.cancel()
+        recognitionTask = nil
+        
+        dictationAudioEngine?.stop()
+        dictationAudioEngine?.inputNode.removeTap(onBus: 0)
+        dictationAudioEngine = nil
+        
+        isDictating = false
+    }
+    
+    func toggleDictation(onTextUpdate: @escaping (String) -> Void) {
+        if isDictating {
+            stopDictation()
+        } else {
+            startDictation(onTextUpdate: onTextUpdate)
+        }
     }
 
     // MARK: - Media Actions
@@ -397,6 +745,7 @@ final class iOSVoiceChatViewModel: ObservableObject {
 
     func sendText(_ text: String) async {
         guard !text.isEmpty else { return }
+        addUserMessage(text)
         try? await geminiService.sendText(text)
     }
 
@@ -408,5 +757,28 @@ final class iOSVoiceChatViewModel: ObservableObject {
 
     func clearPlayback() {
         audioManager.clearPlaybackQueue()
+    }
+
+    // MARK: - Chat Message Management
+
+    func addMessage(role: MessageRole, content: String) {
+        let message = ChatMessage(role: role, content: content, timestamp: Date())
+        conversationMessages.append(message)
+
+        if conversationMessages.count > 500 {
+            conversationMessages.removeFirst(conversationMessages.count - 500)
+        }
+    }
+
+    func addUserMessage(_ content: String) {
+        addMessage(role: .user, content: content)
+    }
+
+    func addAssistantMessage(_ content: String) {
+        addMessage(role: .assistant, content: content)
+    }
+
+    func clearMessages() {
+        conversationMessages.removeAll()
     }
 }

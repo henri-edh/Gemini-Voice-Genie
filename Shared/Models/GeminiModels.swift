@@ -63,6 +63,10 @@ struct GeminiSessionConfig: Encodable {
         
         struct AutomaticActivityDetection: Encodable {
             let disabled: Bool?
+            let startOfSpeechSensitivity: String?  // "START_SENSITIVITY_HIGH" or "START_SENSITIVITY_LOW"
+            let endOfSpeechSensitivity: String?    // "END_SENSITIVITY_HIGH" or "END_SENSITIVITY_LOW"
+            let prefixPaddingMs: Int?              // Padding before speech (default 300ms)
+            let silenceDurationMs: Int?            // Silence to end turn (default 1000ms) - KEY FOR RESPONSE TIME
         }
     }
     

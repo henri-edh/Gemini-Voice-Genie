@@ -2,20 +2,14 @@
 //  ContentView.swift
 //  Genie-iOS
 //
-//  Created by Henri Johnson on 12/23/25.
+//  Main content view that displays the chat interface
 //
 
 import SwiftUI
 
 struct ContentView: View {
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
-        }
-        .padding()
+        ChatBasedVoiceChatView()
     }
 }
 

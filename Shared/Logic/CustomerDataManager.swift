@@ -2,7 +2,7 @@
 //  CustomerDataManager.swift
 //  Genie
 //
-//  Created by John Bean on 12/13/25.
+//  Mock customer data for FlightScope BadgerAI Assistant
 //
 
 import Foundation
@@ -36,6 +36,7 @@ struct CustomerInfo: Identifiable, Codable {
     var phone: String
     var address: String
     var membershipStatus: String
+    var registeredProducts: [String]
     var orderHistory: [Order]
     
     static let empty = CustomerInfo(
@@ -45,6 +46,7 @@ struct CustomerInfo: Identifiable, Codable {
         phone: "",
         address: "",
         membershipStatus: "",
+        registeredProducts: [],
         orderHistory: []
     )
 }
@@ -79,78 +81,121 @@ final class CustomerDataManager: ObservableObject {
     }
     
     private func setupMockData() {
-        // Create some mock customers for demo purposes
+        // Create mock FlightScope customers for demo purposes
         let customer1 = CustomerInfo(
-            id: "CUST-001",
-            name: "John Appleseed",
-            email: "john.appleseed@icloud.com",
+            id: "FS-001",
+            name: "Mike Thompson",
+            email: "mike.thompson@gmail.com",
             phone: "+1 (555) 123-4567",
-            address: "1 Infinite Loop, Cupertino, CA 95014",
-            membershipStatus: "Apple One Premier",
+            address: "123 Fairway Drive, Scottsdale, AZ 85255",
+            membershipStatus: "FlightScope Premium",
+            registeredProducts: ["Mevo+ (Serial: MV2024-78392)", "FlightScope Golf App"],
             orderHistory: [
                 Order(
-                    id: "ORD-2024-001",
+                    id: "FS-ORD-2024-001",
                     date: Date().addingTimeInterval(-86400 * 30),
-                    product: "iPhone 15 Pro Max 256GB",
+                    product: "Mevo+ Launch Monitor",
                     status: "Delivered",
-                    total: 1199.00
+                    total: 2199.00
                 ),
                 Order(
-                    id: "ORD-2024-002",
+                    id: "FS-ORD-2024-002",
                     date: Date().addingTimeInterval(-86400 * 15),
-                    product: "AirPods Pro (2nd Gen)",
+                    product: "Mevo+ Protective Case",
                     status: "Delivered",
-                    total: 249.00
+                    total: 79.00
                 ),
                 Order(
-                    id: "ORD-2024-003",
+                    id: "FS-ORD-2024-003",
                     date: Date().addingTimeInterval(-86400 * 5),
-                    product: "MacBook Pro 14\" M3 Pro",
+                    product: "FlightScope Alignment Stick",
                     status: "Shipped",
-                    total: 1999.00
+                    total: 49.00
                 )
             ]
         )
         
         let customer2 = CustomerInfo(
-            id: "CUST-002",
+            id: "FS-002",
             name: "Sarah Chen",
-            email: "sarah.chen@gmail.com",
+            email: "sarah.chen@golfpro.com",
             phone: "+1 (555) 987-6543",
-            address: "456 Market Street, San Francisco, CA 94102",
-            membershipStatus: "Apple One Individual",
+            address: "456 Links Boulevard, Orlando, FL 32819",
+            membershipStatus: "FlightScope Certified Fitter",
+            registeredProducts: ["X3 (Serial: X3-2024-45621)", "Xi Tour (Serial: XIT-2023-89012)", "Performance Software"],
             orderHistory: [
                 Order(
-                    id: "ORD-2024-010",
+                    id: "FS-ORD-2024-010",
                     date: Date().addingTimeInterval(-86400 * 60),
-                    product: "iPad Pro 12.9\" M2",
+                    product: "X3 Launch Monitor",
                     status: "Delivered",
-                    total: 1099.00
+                    total: 15999.00
                 ),
                 Order(
-                    id: "ORD-2024-011",
+                    id: "FS-ORD-2024-011",
+                    date: Date().addingTimeInterval(-86400 * 45),
+                    product: "Xi Tour System",
+                    status: "Delivered",
+                    total: 24999.00
+                ),
+                Order(
+                    id: "FS-ORD-2024-012",
                     date: Date().addingTimeInterval(-86400 * 2),
-                    product: "Apple Pencil (2nd Gen)",
+                    product: "Performance Software License (1 Year)",
                     status: "Processing",
-                    total: 129.00
+                    total: 999.00
                 )
             ]
         )
         
         let customer3 = CustomerInfo(
-            id: "CUST-003",
-            name: "Michael Johnson",
-            email: "m.johnson@outlook.com",
+            id: "FS-003",
+            name: "David Park",
+            email: "d.park@email.com",
             phone: "+1 (555) 456-7890",
-            address: "789 Broadway, New York, NY 10003",
-            membershipStatus: "None",
+            address: "789 Clubhouse Lane, San Diego, CA 92128",
+            membershipStatus: "Standard",
+            registeredProducts: ["Mevo (Serial: MV-2023-34521)"],
             orderHistory: [
                 Order(
-                    id: "ORD-2024-020",
+                    id: "FS-ORD-2024-020",
                     date: Date().addingTimeInterval(-86400 * 90),
-                    product: "Apple Watch Ultra 2",
+                    product: "Mevo Launch Monitor",
                     status: "Delivered",
-                    total: 799.00
+                    total: 499.00
+                ),
+                Order(
+                    id: "FS-ORD-2024-021",
+                    date: Date().addingTimeInterval(-86400 * 10),
+                    product: "Mevo+ Upgrade",
+                    status: "Pending Payment",
+                    total: 1799.00
+                )
+            ]
+        )
+        
+        let customer4 = CustomerInfo(
+            id: "FS-004",
+            name: "Jennifer Williams",
+            email: "jwilliams@golfacademy.edu",
+            phone: "+1 (555) 321-0987",
+            address: "321 Academy Way, Ponte Vedra Beach, FL 32082",
+            membershipStatus: "FlightScope Education Partner",
+            registeredProducts: ["Xi+ (Serial: XIP-2024-11234)", "Skills Assessment Software"],
+            orderHistory: [
+                Order(
+                    id: "FS-ORD-2024-030",
+                    date: Date().addingTimeInterval(-86400 * 120),
+                    product: "Xi+ Indoor/Outdoor System",
+                    status: "Delivered",
+                    total: 18999.00
+                ),
+                Order(
+                    id: "FS-ORD-2024-031",
+                    date: Date().addingTimeInterval(-86400 * 7),
+                    product: "Skills Assessment Software License",
+                    status: "Delivered",
+                    total: 599.00
                 )
             ]
         )
@@ -159,11 +204,13 @@ final class CustomerDataManager: ObservableObject {
         customers[customer1.id] = customer1
         customers[customer2.id] = customer2
         customers[customer3.id] = customer3
+        customers[customer4.id] = customer4
         
         // Also store by email for email lookups
         customers[customer1.email.lowercased()] = customer1
         customers[customer2.email.lowercased()] = customer2
         customers[customer3.email.lowercased()] = customer3
+        customers[customer4.email.lowercased()] = customer4
     }
     
     // MARK: - CRUD Operations
@@ -237,16 +284,26 @@ final class CustomerDataManager: ObservableObject {
     /// Format customer info as a string for the AI response
     func formatCustomerInfo(_ customer: CustomerInfo) -> String {
         var result = """
-        Customer Information:
-        - ID: \(customer.id)
+        FlightScope Customer Information:
+        - Customer ID: \(customer.id)
         - Name: \(customer.name)
         - Email: \(customer.email)
         - Phone: \(customer.phone)
         - Address: \(customer.address)
         - Membership: \(customer.membershipStatus)
         
-        Order History:
+        Registered Products:
         """
+        
+        if customer.registeredProducts.isEmpty {
+            result += "\n  No products registered."
+        } else {
+            for product in customer.registeredProducts {
+                result += "\n  - \(product)"
+            }
+        }
+        
+        result += "\n\nOrder History:"
         
         if customer.orderHistory.isEmpty {
             result += "\n  No orders on file."

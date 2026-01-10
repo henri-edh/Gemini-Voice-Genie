@@ -2,10 +2,12 @@
 //  IOSSettingsView.swift
 //  Genie-iOS
 //
-//  Mobile-optimized settings screen
+//  Mobile-optimized settings screen with permission management
 //
 
 import SwiftUI
+import AVFoundation
+import Speech
 
 /// iOS settings view for Genie configuration
 struct IOSSettingsView: View {
@@ -36,12 +38,37 @@ struct IOSSettingsView: View {
 
     @State private var showAPIKeyAlert = false
     @State private var temporaryAPIKey = ""
+    @State private var microphonePermissionStatus: AVAudioSession.RecordPermission = .undetermined
+    @State private var speechPermissionStatus: SFSpeechRecognizerAuthorizationStatus = .notDetermined
+    @State private var showVoiceCalibration = false
+    
+    // Voice calibration (read-only display)
+    @AppStorage("calibrated_voice_threshold") private var calibratedThreshold: Double = 0.12
+    @AppStorage("voice_calibration_completed") private var calibrationCompleted: Bool = false
 
     // MARK: - Body
 
     var body: some View {
         NavigationStack {
             List {
+                // Permissions Section (at the top for visibility)
+                Section {
+                    permissionsSection
+                } header: {
+                    Text("Permissions")
+                } footer: {
+                    Text("Microphone is required for Live Voice Mode. Speech Recognition is required for Voice-to-Text dictation.")
+                }
+                
+                // Voice Calibration Section
+                Section {
+                    voiceCalibrationSection
+                } header: {
+                    Text("Voice Calibration")
+                } footer: {
+                    Text("Calibrate your voice level so the AI can distinguish your speech from background noise during interruptions.")
+                }
+                
                 // API Configuration
                 Section {
                     apiKeySection
@@ -75,7 +102,7 @@ struct IOSSettingsView: View {
                 Section {
                     Picker("Agent Mode", selection: $agentModeRaw) {
                         Text("Search Assistant").tag(AgentMode.search.rawValue)
-                        Text("Customer Support").tag(AgentMode.customerService.rawValue)
+                        Text("FlightScope Support").tag(AgentMode.customerService.rawValue)
                         Text("Coding Assistant").tag(AgentMode.coding.rawValue)
                     }
                 } header: {
@@ -122,7 +149,7 @@ struct IOSSettingsView: View {
                     } header: {
                         Text("Knowledge Base (RAG)")
                     } footer: {
-                        Text("Connect to Supabase Vector Database for FlightScope product knowledge. Enable to provide accurate product information from your knowledge base.")
+                        Text("Connect to Supabase Vector Database for FlightScope product knowledge.")
                     }
                 }
 
@@ -183,22 +210,237 @@ struct IOSSettingsView: View {
                     }
                 }
             }
+            .onAppear {
+                checkPermissions()
+            }
+            .sheet(isPresented: $showVoiceCalibration) {
+                VoiceCalibrationView()
+            }
         }
     }
 
-    // MARK: - Subviews
+    // MARK: - Permissions Section
+    
+    private var permissionsSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            // Microphone Permission
+            HStack {
+                Image(systemName: microphonePermissionIcon)
+                    .foregroundColor(microphonePermissionColor)
+                    .frame(width: 24)
+                
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Microphone")
+                        .font(.body)
+                    Text("For Live Voice Mode")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                
+                Spacer()
+                
+                Text(microphonePermissionText)
+                    .font(.caption)
+                    .foregroundColor(microphonePermissionColor)
+            }
+            
+            if microphonePermissionStatus == .denied {
+                Button(action: openAppSettings) {
+                    Label("Open Settings", systemImage: "gear")
+                        .font(.subheadline)
+                }
+            } else if microphonePermissionStatus == .undetermined {
+                Button(action: requestMicrophonePermission) {
+                    Label("Request Access", systemImage: "mic.fill")
+                        .font(.subheadline)
+                }
+            }
+            
+            Divider()
+            
+            // Speech Recognition Permission
+            HStack {
+                Image(systemName: speechPermissionIcon)
+                    .foregroundColor(speechPermissionColor)
+                    .frame(width: 24)
+                
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Speech Recognition")
+                        .font(.body)
+                    Text("For Voice-to-Text")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                
+                Spacer()
+                
+                Text(speechPermissionText)
+                    .font(.caption)
+                    .foregroundColor(speechPermissionColor)
+            }
+            
+            if speechPermissionStatus == .denied || speechPermissionStatus == .restricted {
+                Button(action: openAppSettings) {
+                    Label("Open Settings", systemImage: "gear")
+                        .font(.subheadline)
+                }
+            } else if speechPermissionStatus == .notDetermined {
+                Button(action: requestSpeechPermission) {
+                    Label("Request Access", systemImage: "waveform")
+                        .font(.subheadline)
+                }
+            }
+        }
+    }
+    
+    // MARK: - Microphone Permission Helpers
+    
+    private var microphonePermissionIcon: String {
+        switch microphonePermissionStatus {
+        case .granted: return "checkmark.circle.fill"
+        case .denied: return "xmark.circle.fill"
+        case .undetermined: return "questionmark.circle.fill"
+        @unknown default: return "questionmark.circle.fill"
+        }
+    }
+    
+    private var microphonePermissionColor: Color {
+        switch microphonePermissionStatus {
+        case .granted: return .green
+        case .denied: return .red
+        case .undetermined: return .orange
+        @unknown default: return .gray
+        }
+    }
+    
+    private var microphonePermissionText: String {
+        switch microphonePermissionStatus {
+        case .granted: return "Granted"
+        case .denied: return "Denied"
+        case .undetermined: return "Not Requested"
+        @unknown default: return "Unknown"
+        }
+    }
+    
+    // MARK: - Speech Permission Helpers
+    
+    private var speechPermissionIcon: String {
+        switch speechPermissionStatus {
+        case .authorized: return "checkmark.circle.fill"
+        case .denied, .restricted: return "xmark.circle.fill"
+        case .notDetermined: return "questionmark.circle.fill"
+        @unknown default: return "questionmark.circle.fill"
+        }
+    }
+    
+    private var speechPermissionColor: Color {
+        switch speechPermissionStatus {
+        case .authorized: return .green
+        case .denied, .restricted: return .red
+        case .notDetermined: return .orange
+        @unknown default: return .gray
+        }
+    }
+    
+    private var speechPermissionText: String {
+        switch speechPermissionStatus {
+        case .authorized: return "Granted"
+        case .denied: return "Denied"
+        case .restricted: return "Restricted"
+        case .notDetermined: return "Not Requested"
+        @unknown default: return "Unknown"
+        }
+    }
+    
+    // MARK: - Permission Actions
+    
+    private func checkPermissions() {
+        microphonePermissionStatus = AVAudioSession.sharedInstance().recordPermission
+        speechPermissionStatus = SFSpeechRecognizer.authorizationStatus()
+    }
+    
+    private func requestMicrophonePermission() {
+        AVAudioSession.sharedInstance().requestRecordPermission { granted in
+            DispatchQueue.main.async {
+                self.microphonePermissionStatus = granted ? .granted : .denied
+            }
+        }
+    }
+    
+    private func requestSpeechPermission() {
+        SFSpeechRecognizer.requestAuthorization { status in
+            DispatchQueue.main.async {
+                self.speechPermissionStatus = status
+            }
+        }
+    }
+    
+    private func openAppSettings() {
+        if let settingsURL = URL(string: UIApplication.openSettingsURLString) {
+            UIApplication.shared.open(settingsURL)
+        }
+    }
+    
+    // MARK: - Voice Calibration Section
+    
+    private var voiceCalibrationSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // Calibration status
+            HStack {
+                Image(systemName: calibrationCompleted ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                    .foregroundColor(calibrationCompleted ? .green : .orange)
+                    .frame(width: 24)
+                
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Interruption Threshold")
+                        .font(.body)
+                    Text(calibrationCompleted ? "Calibrated" : "Not calibrated")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                
+                Spacer()
+                
+                if calibrationCompleted {
+                    Text(String(format: "%.0f%%", calibratedThreshold * 100))
+                        .font(.headline)
+                        .foregroundColor(.blue)
+                }
+            }
+            
+            // Threshold explanation
+            if calibrationCompleted {
+                HStack(spacing: 4) {
+                    Image(systemName: "info.circle")
+                        .font(.caption)
+                    Text("Sounds below \(String(format: "%.0f%%", calibratedThreshold * 100)) will be ignored during AI speech")
+                        .font(.caption)
+                }
+                .foregroundColor(.secondary)
+            }
+            
+            // Calibrate button
+            Button(action: { showVoiceCalibration = true }) {
+                HStack {
+                    Image(systemName: "waveform.circle")
+                    Text(calibrationCompleted ? "Recalibrate Voice" : "Calibrate Voice")
+                }
+                .font(.subheadline)
+            }
+        }
+    }
+
+    // MARK: - API Key Section
 
     private var apiKeySection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                if apiKey.isEmpty {
-                    Text("No API key set")
-                        .foregroundColor(.red)
-                } else {
-                    Text("API key configured")
-                        .foregroundColor(.green)
-                }
-
+                Image(systemName: apiKey.isEmpty ? "xmark.circle.fill" : "checkmark.circle.fill")
+                    .foregroundColor(apiKey.isEmpty ? .red : .green)
+                    .frame(width: 24)
+                
+                Text("Gemini API Key")
+                
                 Spacer()
 
                 Button(action: {
@@ -210,17 +452,20 @@ struct IOSSettingsView: View {
                 }) {
                     Text(apiKey.isEmpty ? "Set Key" : "Remove")
                         .font(.caption)
+                        .foregroundColor(.blue)
                 }
             }
 
             if !apiKey.isEmpty {
-                Text(String(apiKey.prefix(8)) + "...")
+                Text(String(apiKey.prefix(8)) + "..." + String(apiKey.suffix(4)))
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
         }
         .alert("Enter Gemini API Key", isPresented: $showAPIKeyAlert) {
             TextField("API Key", text: $temporaryAPIKey)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
             Button("Save") {
                 apiKey = temporaryAPIKey
                 temporaryAPIKey = ""
@@ -228,6 +473,8 @@ struct IOSSettingsView: View {
             Button("Cancel", role: .cancel) {
                 temporaryAPIKey = ""
             }
+        } message: {
+            Text("Enter your Google Gemini API key to enable AI features.")
         }
     }
 
@@ -257,7 +504,7 @@ struct IOSSettingsView: View {
         case .search:
             return "General-purpose AI assistant with web search capabilities."
         case .customerService:
-            return "Specialized agent for customer support with order tracking."
+            return "FlightScope product support with customer lookup and order tracking."
         case .coding:
             return "Programming assistant for code generation and debugging."
         }
